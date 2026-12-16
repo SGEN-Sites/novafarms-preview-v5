@@ -25,11 +25,12 @@ Three revisions. Every other page, the desktop quick bar and all page titles, de
 
 **Shop panel and phone menu**
 - In the shop panel on phones the category boxes show as soon as it opens, and stay while deals or brands are opened below. They can be folded. This replaces "every heading starts collapsed" (R13) for that one heading; the others still start closed and open one at a time. The phone menu keeps all headings closed at first.
+- The category boxes move on phones too. On a computer the lime waves, the star and the wiggle play under the mouse; a phone has none, so they ripple through once when the boxes come into view, then one box at a time takes a turn, and a touched box plays at once. Same in the phone menu and on store pages. Still for readers who turned motion off.
 - Every category name fits its box from 320 pixels up. Before, "Concentrates" was cut on many phones.
 - Shop by Category has a permanent outline on phones: navy in the panel, lime on the navy menu. The keyboard focus ring in the panel is now blue, so it cannot be mistaken for that outline.
 
 **Checks run on this round**
-- `tools/v5check.mjs`: 145 of 145, with new checks for the blog, the category boxes, the outline, and the phone bar at four widths for all six stores. `tools/v4check.mjs`: 77 of 77. `tools/functest.mjs`: 37 of 37. `tools/linkcheck.mjs`: no broken link inside the site. `tools/widthcheck.mjs`: 720 views. `tools/consolecheck.mjs`: 120 pages.
+- `tools/v5check.mjs`: 155 of 155, with new checks for the blog, the category boxes, the outline, and the phone bar at four widths for all six stores. `tools/v4check.mjs`: 77 of 77. `tools/functest.mjs`: 37 of 37. `tools/linkcheck.mjs`: no broken link inside the site. `tools/widthcheck.mjs`: 720 views. `tools/consolecheck.mjs`: 120 pages.
 - Not run: the site-reforge gate, Lighthouse, and a real iPhone or Safari.
 
 ## V5 (2026-12-16): the rest of the December 11 call

@@ -4986,6 +4986,11 @@ a.rg__cap:hover :is(b,svg),a.rg__cap:focus-visible :is(b,svg){color:var(--navy)}
 .dr__big .dr__row[aria-expanded="true"] .dr__chev{background:none;color:var(--lime)}
 .dr__big .dr__row[aria-expanded="true"] .pk{opacity:0;transition:opacity .2s}
 .dr .dr__big .dr__ci{margin:0;padding:2px 12px 14px;--cn:3}
+.ci.is-hi::before{--cw:16px}
+.ci.is-hi{transform:translateY(-2px);box-shadow:0 18px 26px -18px var(--night-62)}
+.ci.is-hi .ci__st{opacity:.95;transform:none}
+.ci.is-hi .ci__i img{transform:scale(1.12)}
+.nfm .ci.is-hi .ci__i img{animation:v4wig .7s var(--out)}
 @media (max-width:31.25rem){.sb--panel .ci-l{--cn:3}}
 @media (max-width:24.375rem){
   .sb--panel .sb__cat .ci-l,.dr .dr__big .dr__ci{--cg:5px;padding-inline:8px}

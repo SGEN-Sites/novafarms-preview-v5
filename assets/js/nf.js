@@ -2694,8 +2694,36 @@
     if (w.ResizeObserver) new ResizeObserver(move).observe(box); else w.addEventListener('resize', move);
     move(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(move);
   }
+  function initPlay() {
+    var mq = w.matchMedia && w.matchMedia('(hover: none), (max-width:56.1875rem)');
+    if (RM || !mq || !('IntersectionObserver' in w)) return;
+    var sets = $$('.ci-l').map(function (l) { return { l: l, seen: false, was: false, at: 0, next: 0 }; });
+    function lit(c, ms) { clearTimeout(c._t); c.classList.add('is-hi'); c._t = setTimeout(function () { c.classList.remove('is-hi'); }, ms); }
+    function ready(s) {
+      if (!s.seen || getComputedStyle(s.l).visibility !== 'visible') return false;
+      var o = $('.sn.open,.dr.open'); return !o || o.contains(s.l);
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { sets.forEach(function (s) { if (s.l === e.target) s.seen = e.isIntersecting; }); });
+    }, { threshold: 0.25 });
+    sets.forEach(function (s) {
+      io.observe(s.l);
+      s.l.addEventListener('pointerdown', function (e) { var c = e.target.closest && e.target.closest('.ci'); if (c && mq.matches) { lit(c, 1200); s.next = Date.now() + 2600; } });
+    });
+    setInterval(function () {
+      if (!mq.matches || d.hidden) return;
+      var now = Date.now();
+      sets.forEach(function (s) {
+        var on = ready(s); if (!on) { s.was = false; return; }
+        var cs = $$('.ci', s.l).filter(function (c) { return c.offsetWidth > 4; }); if (!cs.length) return;
+        if (!s.was) { s.was = true; s.at = 0; cs.forEach(function (c, i) { setTimeout(function () { if (ready(s)) lit(c, 620); }, 420 + i * 110); }); s.next = now + 420 + cs.length * 110 + 1500; return; }
+        if (now < s.next) return;
+        lit(cs[s.at % cs.length], 1150); s.at += 1; s.next = now + 1500;
+      });
+    }, 150);
+  }
   function all() { run('news', notices); run('follow', follow); }
-  all(); run('fold', initFold); run('line', initLine);
+  all(); run('fold', initFold); run('line', initLine); run('play', initPlay);
   d.addEventListener('nf:store', all);
   if (PHONE.addEventListener) PHONE.addEventListener('change', function () { reset($$('[data-sbx]')); });
 })();
