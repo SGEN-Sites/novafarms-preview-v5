@@ -4,14 +4,79 @@
 - Builds on: the existing build at https://sgen-sites.github.io/novafarms-com/ (repository SGEN-Sites/novafarms-com, untouched)
 - Structure reference: The Farmacy Westwood (page types, navigation depth, local pages, motion; none of its text, images or branding)
 - Preview: https://sgen-sites.github.io/novafarms-preview-v5/
-- Built: 2026-12-09 (V1), revised 2026-12-16 (V4), copied to V5 on 2026-12-16. 120 pages and a 404 page, every one `noindex`.
+- Built: 2026-12-09 (V1), revised 2026-12-16 (V4), and again 2026-12-16 (V5). 120 pages and a 404 page, every one `noindex`.
 - Gate: site-reforge's `sr-gate` was not run. The preview was built directly on the existing build rather than through the sr-* stages, so the gate has no stage files to read. The checks under "Checks run" were run instead.
 
 Every publish is one commit in this repository. Nothing is force-pushed, so any version can be restored with `git revert`.
 
-## V5 (started 2026-12-16)
+## V5 (2026-12-16): the rest of the December 11 call
 
-V5 started as an exact copy of V4 (SGEN-Sites/novafarms-preview-v4). No revisions have been made on it yet. V4, V2 and V1 are unchanged.
+V5 started as an exact copy of V4 (SGEN-Sites/novafarms-preview-v4). It adds only the points from the client call that V4 did not cover yet, in V4's own style. V4, V2 and V1 are unchanged. The numbers are the ones in the call notes.
+
+**Home**
+- Three hero buttons: Deals, Shop now and Find a store (R10). Shop now opens the shop panel.
+- "Everyday thanks" is live text over Nova's own farm picture. The banner it replaces had the words baked into the image (R18).
+- Shop by Category uses Nova's own menu icons where the running numbers were (R23).
+
+**Shop menu, shop panel and phone menu**
+- Our Brands and Top Brands take the place of Quick Picks (R7). Top Brands lists other brands per store and opens that brand on the store's live menu.
+- The panel and the phone menu follow one order: Shop by Category, Shop by Deals, Shop All, then the brands (R13). On phones every heading starts collapsed and one opens at a time. Shop by Deals lists each deal and goes straight to it on the live menu.
+- Visit Us in the phone menu shows the chosen store's name instead of "You are here" (R22).
+- A store with no posted deals (New Britain) offers rewards sign-up and the menu in that spot, so it is never empty.
+- Meltdown is one word everywhere (R8).
+
+**Deals on phones**
+- A square picture on the left and the deal in live text on the right, one per line (R19). Desktop keeps V4's picture grid.
+
+**Quick bar**
+- Plain words, no boxes (R16). A thin lime line moves to whatever was tapped, Map included (R21). The order is store, shop, map, deals, call (R20).
+- On phones the header slims down while the bar is showing (R15). It can also hide completely: that is a choice for Nova.
+
+**Timely news** (R11)
+- One home for news with a date, such as holiday hours, new products and events: a wooden notice board on the store's page and a strip at the top of the shop panel. Items are lines in `content/v5/notices.json`. Each shows only for its own store and takes itself down after its last day (New York time). With no news, nothing shows.
+- The first item is the Framingham hiring event on December 23.
+
+**Store pages** (O9)
+- The big button says Deals, with the day's count, and scrolls to the deals (R12). New Britain posts no deals, so its button opens the menu.
+- Every store now explains its own way to pick up, in a strip under the hero and first under "Getting here and getting in" (R17): PARK·N·GO in Attleboro, the drive-thrus in Woodbury and New Britain, and order-ahead pickup in Dracut, Framingham and Greenville.
+- The Canva flyers are gone. Their wording is live text (R18).
+- The long search text is one compact list of headings beside a farm photo that changes with each heading (R23). Every word is still in the page for search engines. The Woodbury page is about a third shorter.
+- Search details (O11): questions and answers for Framingham and Greenville, which had none, written only from facts already on Nova's site; map link, profiles, price range, payment and area served in the store data, as on the live site; and a Dracut description with its address and phone.
+
+**Learn, brands and careers**
+- No article counts beside the Learn tabs (R6). The rings that show how many articles a reader has ticked off stay, because they do something.
+- Careers & Team opens the careers page instead of saying "Soon" (O2).
+- /brands/ has a Top brands section, marked as waiting for Nova's retail team.
+
+**Small faults fixed on the way** (they were in V4 too)
+- Text that ran past its tile or the screen on small phones: the discount tiles, the article trail, the Shop page's buttons and labels, and the search box.
+
+**Links** (R4)
+- On novafarms.com, menu and Shop links stay in the same tab. This preview opens them in a new tab so the preview is not lost. Links to other sites, such as Instagram, always get their own tab.
+
+**Less decoration** (R23)
+- Gone across the site: the line and plus under headlines, running numbers on lists, and the small stars that sat between words. The star stays in the logo, on the chosen store, on the map and on deals.
+- Phone photos in long text stay, and none repeats on a page. In a list of questions the photo now sits above the list, not between two closed questions.
+
+**Data**
+- Deals were read again from the live store pages on 2026-12-16: 24 deals at five stores. Most Massachusetts deals end on December 16 and most Woodbury ones on December 17. They do not update by themselves in the preview.
+
+**Checks run on V5**
+- `tools/v5check.mjs`, new: 87 of 87, with at least one check per point above, the same-tab rule included.
+- `tools/v4check.mjs`: 77 of 77, so what was asked for in V4 still holds. `tools/functest.mjs`: 37 of 37.
+- `tools/linkcheck.mjs`: 121 pages, no broken link inside the site.
+- Every text, link, picture, title and description was compared with V4, page by page. The only text gone is what the call asked to remove.
+- Not run: the site-reforge gate, Lighthouse, and a real iPhone or Safari.
+
+**Open, from Nova**
+- The hiring event's time and place. The page says they are to be confirmed.
+- The retail team's list of best-selling brands per store. Until then, Top Brands is a placeholder and does not claim to show best sellers.
+- Christmas and New Year hours for each store, needed before December 24.
+- Square deal pictures, per brand and per category, and samples of the deal images made today. Whether the point of sale can hold a second image decides how the deal pictures fill themselves (O10, O13).
+- Farm photos, beyond the ones already in use.
+- Whether PARK·N·GO runs today, and its exact wording.
+- Store hours from the point of sale, and access to the Google listings, to finish the hours audit.
+- Attleboro's address (1000 Washington St or 34 Extension St) and the Greenville or Greenville Junction name.
 
 ## V4 (2026-12-16): deals first
 
@@ -147,7 +212,7 @@ The whole preview was brought onto the Nova Farms brand card and the owner's rev
 ## To confirm with Nova Farms
 
 1. Five or six stores: the task card says five; the live site and the existing build list six (Attleboro, Dracut, Framingham, New Britain, Woodbury, Greenville). All six are kept.
-2. Todd's editorial topic list and approved story copy, for the Farm & Cultivation, Community Impact and Careers & Team slots.
+2. Nova Farms' editorial topic list and approved story copy, for the Farm & Cultivation, Community Impact and Careers & Team slots.
 3. Puff for Purpose: current program details and impact numbers. The page uses the brand overview's text (page 8).
 4. Maine purchase limits and rules, for /learn/cannabis-laws/.
 5. Store details: parking is confirmed for Dracut and New Britain only, accessibility for none of the six, payment methods for Woodbury only. The rest are marked "Pending confirmation".

@@ -1,8 +1,4 @@
-/* nf.js · Nova Farms reforge interactions. Loaded after Carl's site.js (both deferred); no dependencies.
-   Store sync (quick bar, Shop mega menu, "make this my store"), deals tabs and ticket rotation, the motion system
-   (H2 word splits, image reveals, staggered rises), Learn filter, glossary filter, locations directory (filters,
-   map sync, distance), Visit mega map sync, site search, article progress and table of contents, light parallax.
-   Every module is progressive: the HTML already links everywhere it needs to without this file. */
+
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -20,8 +16,6 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var raf = w.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
   function run(name, fn) { try { fn(); } catch (e) { html.classList.remove('nfm'); if (w.console) console.warn('nf.js ' + name, e); } }
-
-  /* ---------- store hours (America/New_York, same rules as site.js) ---------- */
   function nyNow() {
     var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
     var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
@@ -36,12 +30,9 @@
     var nx = s.hours[days[(now.day + 1) % 7]];
     return { open: false, text: 'Closed · opens ' + (nx ? fmt(nx[0]) : '') + ' tomorrow' };
   }
-
-  /* ---------- the chosen store: localStorage "nf:store", shared with site.js ---------- */
   var cur = function () { return byId(LS.get('nf:store')); };
   var storeTarget = function (s, cat) { return (cat && s.cats && s.cats[cat]) || s.menu; };
-  /** the same writes site.js applyStore() makes, for a store chosen from this file */
-  function mirrorCarl(s) {
+  function mirrorBase(s) {
     $$('[data-store-name]').forEach(function (el) { el.textContent = s ? s.name + ', ' + s.state : 'Choose a store'; });
     $$('[data-store-meta]').forEach(function (el) { el.textContent = s ? s.type + ' · change' : 'Six stores · MA CT NJ ME'; });
     $$('[data-choose]').forEach(function (b) { b.setAttribute('aria-pressed', s && b.getAttribute('data-choose') === s.id ? 'true' : 'false'); });
@@ -80,7 +71,6 @@
     $$('[data-mx-deals]').forEach(function (box) {
       if (box.nfDef == null) box.nfDef = box.innerHTML;
       if (!s) { box.innerHTML = box.nfDef; return; }
-      // V4: the deals moved to the lime Shop by Deals block (nf-v4.js); this column keeps the store's own actions
       box.innerHTML = '<ul class="mx__qa"><li><a href="' + esc(url(s.page)) + '">' + esc(s.name) + ' store page</a></li><li><a href="' + esc(s.dirs) + '" target="_blank" rel="noopener">Directions</a></li><li><a href="tel:' + esc(s.tel) + '">' + esc(s.phone) + '</a></li></ul>';
     });
   }
@@ -109,20 +99,16 @@
       var m = e.target.closest('[data-mystore]');
       if (m) {
         if (m.getAttribute('aria-pressed') === 'true') return;
-        LS.set('nf:store', m.getAttribute('data-mystore')); mirrorCarl(cur()); sync(); return;
+        LS.set('nf:store', m.getAttribute('data-mystore')); mirrorBase(cur()); sync(); return;
       }
       if (e.target.closest('[data-choose]')) setTimeout(sync, 0);   // site.js has stored the choice by now
     });
-    w.addEventListener('storage', function (e) { if (e.key === 'nf:store') { mirrorCarl(cur()); sync(); } });
+    w.addEventListener('storage', function (e) { if (e.key === 'nf:store') { mirrorBase(cur()); sync(); } });
     setInterval(function () { var s = cur(); if (s) { syncQb(s); syncMx(s); } }, 60000);
-    // V4: a visitor who lands on a store page (from its Google listing) with no store chosen yet is shopping that store, so the
-    // quick bar, the Shop menu and the Shop now panel start there. A store chosen earlier is never replaced.
     var here = d.body.classList.contains('pg-store') && $('main [data-mystore]');
-    if (here && !cur()) { LS.set('nf:store', here.getAttribute('data-mystore')); mirrorCarl(cur()); }
+    if (here && !cur()) { LS.set('nf:store', here.getAttribute('data-mystore')); mirrorBase(cur()); }
     sync();
   }
-
-  /* ---------- deals: store tabs + tickets that take turns ---------- */
   function initDeals() {
     $$('[data-dl]').forEach(function (dl) {
       var tabs = $$('[data-dl-tab]', dl), panels = $$('[data-dl-panel]', dl);
@@ -163,10 +149,6 @@
       paused();
     });
   }
-
-  /* ---------- motion: H2 horizon words, image shutters, star apertures, staggered rises ---------- */
-  // only selectors that some template still renders (pruned 2026-12-10). Post-card covers (.pc__i) reveal through the
-  // crop-row wipe like Learn's own cards, not the lime shutter.
   var RX = '.sc__i';
   var CW = '.pc__i';
   var AP = '.ar-cover__f';
@@ -206,11 +188,8 @@
     if (RM || !html.classList.contains('nfm') || !('IntersectionObserver' in w)) { els.forEach(function (el) { el.classList.add('in', 'done'); }); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); show(e.target); } });
-    // fire when the top edge passes 92% of the viewport (threshold 0): a ratio threshold never fires for an element
-    // taller than about 8 viewports, which then stayed hidden until the settle sweep
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
     els.forEach(function (el) { io.observe(el); });
-    // settle sweep: anything on screen when scrolling stops is shown, even if the observer's margin never let it in
     var t = null;
     function sweep() {
       var vh = w.innerHeight;
@@ -223,8 +202,6 @@
     w.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(sweep, 180); }, { passive: true });
     setTimeout(sweep, 1500);
   }
-
-  /* ---------- sticky quick bar: after the hero, hidden over the footer and under any open overlay ---------- */
   function initQb() {
     var qb = $('[data-qb]'); if (!qb) return;
     var ft = $('footer.ft'), ftIn = false, ticking = false, hero = $('main > *');
@@ -235,10 +212,6 @@
       return Math.max(base, Math.min(b - vh * 0.45, vh * 1.4));
     }
     function overlay() { return !!$('.sp.open, .srch.open, .dr.open, .gate.show') || html.style.overflow === 'hidden'; }
-    /* The bar goes on every page, short ones too (owner rule), and never covers the footer: it hides as soon as the
-       footer's top edge reaches the bar (lead ruling C3b; it used to wait until the footer filled half the
-       screen and sat on the footer headline for 400 to 480px of scroll). On a short page the show threshold drops to a
-       third of the scrollable distance, and the bar still gets 160px of scroll before the footer reaches it. */
     function lim(vh) {
       var cs = w.getComputedStyle(qb), b = parseFloat(cs.bottom) || 14;
       return vh - b; /* the bar's bottom edge: the moment the footer rises into the bar, the bar goes */
@@ -258,8 +231,6 @@
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setTimeout(upd, 60); });
     upd();
   }
-
-  /* ---------- Learn: stream rail, topic select, show more ---------- */
   function initLearn() {
     var box = $('[data-lf]'), grid = $('[data-lgrid]'); if (!box || !grid) return;
     var btns = $$('[data-lf-stream]', box), sel = $('[data-lf-topic]', box), count = $('[data-lf-count]', box), more = $('[data-lf-more]'), rail = $('.lf__rail', box);
@@ -304,8 +275,6 @@
     apply(); box.classList.add('lf--on');
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(moveBar);
   }
-
-  /* ---------- glossary filter ---------- */
   function initGlossary() {
     var f = $('[data-gl-filter]'), list = $('[data-gl-list]'); if (!f || !list) return;
     var terms = $$('[data-gl]', list), groups = $$('.gl-l', list), count = $('[data-gl-count]'), none = $('[data-gl-none]'), az = $$('.gl-az a');
@@ -323,8 +292,6 @@
     }
     f.addEventListener('input', apply); apply();
   }
-
-  /* ---------- locations directory: state rail, switches, map sync, distance ---------- */
   function miles(a, b, c, e) {
     var R = 3958.8, r = Math.PI / 180, dLa = (c - a) * r, dLo = (e - b) * r;
     var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
@@ -407,8 +374,6 @@
     });
     apply();
   }
-
-  /* ---------- Visit mega menu: store list and map pins light up together ---------- */
   function initMxVisit() {
     $$('.mx--visit').forEach(function (m) {
       function link(id, on) {
@@ -425,8 +390,6 @@
       });
     });
   }
-
-  /* ---------- site search over assets/search.json ---------- */
   function initSearch() {
     var form = $('[data-sr-form]'); if (!form) return;
     var q = $('[data-sr-q]', form), out = $('[data-sr-results]'), count = $('[data-sr-count]'), start = $('[data-sr-start]');
@@ -464,7 +427,6 @@
         var top = res.slice(0, 40);
         if (start) start.hidden = true;
         count.textContent = res.length ? res.length + (res.length === 1 ? ' result' : ' results') + ' for “' + v + '”' + (res.length > 40 ? ', top 40 shown' : '') : 'Nothing found for “' + v + '”. Try a store, a town or a product type.';
-        // index paths have no leading slash ("shop/edibles/"): root them, or they resolve under /search/ (404)
         out.innerHTML = top.map(function (r) { var it = r.it; return '<li class="sr-r"><a href="' + esc(url('/' + it.u)) + '"><span class="sr-r__k">' + esc(it.k) + '</span><b>' + mark(it.t, terms) + '</b><span>' + mark(it.d, terms) + '</span></a></li>'; }).join('');
       });
     }
@@ -473,8 +435,6 @@
     var q0 = null; try { q0 = new URLSearchParams(location.search).get('q'); } catch (e) {}
     if (q0) { q.value = q0; go(); }
   }
-
-  /* ---------- articles: reading progress + table of contents ---------- */
   function initArticle() {
     var prog = $('[data-prog]'), prose = $('.ar-prose');
     if (prog && prose) {
@@ -503,14 +463,10 @@
       $$('.ar-prose h2[id]').forEach(function (h) { io.observe(h); });
     }
   }
-
-  /* ---------- hours tables: today's row ---------- */
   function initHours() {
     var day = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][nyNow().day];
     $$('.hrs tr[data-day]').forEach(function (tr) { tr.classList.toggle('today', tr.getAttribute('data-day') === day); });
   }
-
-  /* ---------- Canva flyers: each frame waits in its <noscript> until the reader is within 600px ---------- */
   function initEmbeds() {
     var boxes = $$('[data-later]');
     if (!boxes.length) return;
@@ -526,8 +482,6 @@
     }, { rootMargin: '600px 0px' });
     boxes.forEach(function (b) { io.observe(b); });
   }
-
-  /* ---------- light parallax: gulls, the creed farmer, the canopy peek, editorial and Our Story heroes ---------- */
   function initParallax() {
     if (RM) return;
     var gulls = $$('.gulls .gull'), cr = $('.cr__stage'), peek = $('.peek'), arBg = $('.ar-hero__bg'), abBg = $('.ab-hero__bg');
@@ -555,7 +509,6 @@
     w.addEventListener('scroll', function () { if (!tick) { tick = true; raf(f); } }, { passive: true });
     f();
   }
-
   w.NFU = { miles: miles, byId: byId, cur: cur, openState: openState, RM: RM };
   run('deals', initDeals);
   run('store', initStore);
@@ -571,19 +524,7 @@
   run('embeds', initEmbeds);
   run('parallax', initParallax);
 })();
-
 ;
-/* nf-careers.js · on every page, the dated hider; on /careers/, the countdown, the Apply links and the application form.
-   Dated hider: an element with data-hide-after="YYYY-MM-DD" goes once the America/New_York date is later than that day,
-   so a page built before the hiring event never keeps announcing it. It still shows on its own day.
-   Countdown: [data-countdown="YYYY-MM-DD"] shows the New York calendar days left ("7 days to go", "Today").
-   The form is a design preview. It checks the answers on the page and sends nothing: no fetch, no storage, no
-   navigation; its inputs carry no name attribute, it has no action, and submit is always stopped here. A valid submit
-   swaps the form for the thank-you, which says plainly that nothing was sent.
-   Apply links ([data-apply-pick]) choose the position (data-apply-pos) and store (data-apply-store), tick the event
-   (data-apply-event), then bring the form into view. The radio tiles have no name, so this script keeps each set to one
-   answer, moves between them with the arrow keys and numbers them for screen readers. Markup: src/templates/careers.mjs.
-   No dependencies. */
 (function () {
   'use strict';
   var d = document, w = window;
@@ -592,8 +533,6 @@
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-careers ' + name, e); } }
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-
-  /* the America/New_York date as YYYY-MM-DD (the device date if Intl time zones are missing) */
   function nyToday() {
     try {
       var o = {};
@@ -603,7 +542,6 @@
     var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
   }
   var num = function (s) { var p = s.split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5; };
-
   function dated() {
     var t = nyToday();
     $$('[data-hide-after]').forEach(function (el) { var v = el.getAttribute('data-hide-after'); if (DAY.test(v) && t > v) el.hidden = true; });
@@ -617,9 +555,7 @@
     });
   }
   run('dated', dated);
-  /* a page left open past midnight catches up when it is looked at again */
   d.addEventListener('visibilitychange', function () { if (!d.hidden) run('dated', dated); });
-
   var f = $('form[data-apply]');
   if (!f) return;
   var RM = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -630,15 +566,11 @@
   var picked = function (k) { return all(k).filter(function (r) { return r.checked; })[0] || null; };
   var digits = function (v) { var s = String(v).replace(/\D/g, ''); return s.length === 11 && s.charAt(0) === '1' ? s.slice(1) : s; };
   var RADIO = { position: 1, store: 1, age: 1 };
-
-  /* the pinned header's height, so nothing scrolled to sits under it */
   function headH() { var h = $('.hd'); return (h && h.getBoundingClientRect().height) || 78; }
   function scrollToEl(el, gap) {
     var top = el.getBoundingClientRect().top + w.pageYOffset - headH() - (gap === undefined ? 24 : gap);
     w.scrollTo({ top: Math.max(0, top), behavior: RM ? 'auto' : 'smooth' });
   }
-
-  /* each rule returns '' when the answer is fine, or the message to show */
   var RULES = {
     first: function (el) { return el.value.trim() ? '' : 'Please enter your first name.'; },
     last: function (el) { return el.value.trim() ? '' : 'Please enter your last name.'; },
@@ -669,8 +601,6 @@
   var STEPS = { 1: ['first', 'last', 'phone', 'email'], 2: ['position', 'store'], 3: ['age', 'resume', 'consent'] };
   var shown = {};
   function ok(k) { return !RULES[k](one(k)); }
-
-  /* show or clear one field's state: aria-invalid on the control (the radiogroup for tiles), its message, the box */
   function check(k, show) {
     var el = one(k); if (!el) return true;
     var msg = RULES[k](el), b = box(k), err = d.getElementById('ap-' + k + '-err');
@@ -682,8 +612,6 @@
     if (err && err.textContent !== (bad ? msg : '')) err.textContent = bad ? msg : '';
     return !msg;
   }
-
-  /* progress: one row per needed answer, a tick on each finished step, and the read-out of the role and store */
   var meter = $('[data-meter]'), rows = meter ? $$('li', meter) : [];
   var MSG = ['Each answer lights up a row.', 'Nice start.', 'Nice start.', 'Keep going.', 'Halfway there.', 'Over halfway.', 'Almost there.', 'One more to go.', 'All set. Send it.'];
   function progress() {
@@ -703,8 +631,6 @@
       });
     });
   }
-
-  /* radio tiles: one answer per set, one tab stop, arrow keys move and choose */
   function pick(k, r) {
     all(k).forEach(function (o) { o.checked = o === r; o.tabIndex = o === r ? 0 : -1; });
     if (k === 'position') {
@@ -716,7 +642,6 @@
     progress();
   }
   function choose(k, v) { var r = v && all(k).filter(function (x) { return x.value === v; })[0]; if (r) pick(k, r); }
-
   function initFields() {
     Object.keys(RADIO).forEach(function (k) {
       var set = all(k);
@@ -737,7 +662,6 @@
       var el = one(k);
       el.addEventListener('input', function () { check(k, false); progress(); });
       el.addEventListener('blur', function () {
-        /* the number is tidied into (555) 555 0123 once the reader leaves the field */
         if (k === 'phone') { var s = digits(el.value); if (s.length === 10) el.value = '(' + s.slice(0, 3) + ') ' + s.slice(3, 6) + ' ' + s.slice(6); }
         if (el.value || shown[k]) check(k, true);
         progress();
@@ -746,7 +670,6 @@
     ['resume', 'consent'].forEach(function (k) { one(k).addEventListener('change', function () { check(k, true); progress(); }); });
     progress();
   }
-
   function swap(sent) {
     f.hidden = sent; done.hidden = !sent;
     done.classList.remove('go');
@@ -780,8 +703,6 @@
       scrollToEl(f, 24);
     });
   }
-
-  /* Apply links. Focus goes to the form itself, not a field, so no phone keyboard opens */
   function initPick() {
     d.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('[data-apply-pick]') : null;
@@ -792,26 +713,15 @@
       if (!a.getAttribute('data-apply-pos')) choose('store', a.getAttribute('data-apply-store'));
       if (a.hasAttribute('data-apply-event')) { var ev = one('event'); if (ev && !box('event').hidden) ev.checked = true; }
       var side = $('.cr-side__b');
-      /* on one column the dark panel with the chosen role leads into the form; beside it on wider screens */
       f.focus({ preventScroll: true });
       scrollToEl(w.innerWidth < 900 && side ? side : f, w.innerWidth < 900 ? 0 : 24);
     });
   }
-
   run('fields', initFields);
   run('submit', initSubmit);
   run('pick', initPick);
 })();
-
 ;
-/* nf-core.js · Nova Farms core interactions, after nf.js. No dependencies; every part is progressive (the HTML works
-   without it) and honours prefers-reduced-motion.
-   - drawer: accordion rows (one open at a time, height animation), the current section open, the current page marked
-   - focus return without a scroll jump: header, quick bar and hero openers refocus with preventScroll
-   - store picker: the night map tilts towards the pointer; a store row lights its pin, its state and its beam and the
-     map eases towards it; the chosen store keeps its pin lit; "Use my location" sorts the stores by distance
-   - search overlay: focus goes back to the button that opened it
-   - tilt and glare (.tg / [data-tg]): at most 6deg towards a fine pointer, a soft sheen; never on touch */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -822,8 +732,6 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-core ' + name, e); } }
   var raf = w.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-
-  /* ---------- focus return without a scroll jump (scroll-padding + fixed controls moved the page before) ---------- */
   function calmFocus(el) {
     if (!el || el.nfCalm) return;
     el.nfCalm = 1;
@@ -834,8 +742,6 @@
     d.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-pick],[data-burger],[data-search-open]'); if (t) calmFocus(t); }, true);
     d.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var t = d.activeElement; if (t && t.matches && t.matches('[data-pick],[data-burger],[data-search-open]')) calmFocus(t); } }, true);
   }
-
-  /* ---------- mega menus: Esc closes (site.js) and focus goes back to the menu button, not the page ---------- */
   function initMegaEsc() {
     d.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
@@ -844,8 +750,6 @@
       if (a === b || (m && m.contains(a))) setTimeout(function () { b.focus({ preventScroll: true }); }, 0);
     }, true);
   }
-
-  /* ---------- drawer ---------- */
   function initDrawer() {
     var dr = $('[data-drawer]'); if (!dr) return;
     var acc = $('[data-dr-acc]', dr), sc = $('.dr__sc', dr);
@@ -872,19 +776,13 @@
         if (on) reveal(b);
       });
     });
-    // the section the reader is in starts open, so its links and the current page are one glance away
-    var cur = rows.filter(function (b) { return b.hasAttribute('data-current'); })[0];
-    if (cur) set(cur, true);
-    // reopen at the top each time
-    new MutationObserver(function () { if (dr.classList.contains('open') && sc) sc.scrollTop = 0; }).observe(dr, { attributes: true, attributeFilter: ['class'] });
+    var was = false;
+    new MutationObserver(function () {
+      var on = dr.classList.contains('open');
+      if (on && !was) { rows.forEach(function (b) { set(b, false); }); if (sc) sc.scrollTop = 0; }
+      was = on;
+    }).observe(dr, { attributes: true, attributeFilter: ['class'] });
   }
-
-  /* ---------- store picker ----------
-     revision 3b: photo tiles in one grid; a tile (hover or focus) lights its pin, its beam, its state, the legs of the
-     dashed road trip that touch it and a soft spotlight, and the map eases towards it; a pin (click or tap) lights its
-     tile, scrolls it into view and focuses it; the state buttons spotlight a state's tiles and pins; "Map" shows the
-     map on tablets and phones; the stars drift against the pointer (parallax); "Use my location" sorts the tiles by
-     straight-line distance and badges each with its miles. */
   function initPicker() {
     var sp = $('[data-picker]'); if (!sp) return;
     var map = $('[data-sp-map]', sp), pl = map && $('.nm__pl', map), side = $('.sp__map', sp), spot = $('[data-sp-spot]', sp);
@@ -904,7 +802,6 @@
       pl.style.setProperty('--nfs', s || '1.07');
     }
     function spotAt(x, y) { if (spot && x != null) { spot.style.setProperty('--sx', x + '%'); spot.style.setProperty('--sy', y + '%'); } }
-    // a state lit from its button: its path, all of its pins, its tiles in front, the map eased to the pins' middle
     function lightState(st) {
       var mine = pins.filter(function (p) { return stOf(p.getAttribute('data-sp-pin')) === st; });
       pins.forEach(function (p) { p.classList.toggle('on', mine.indexOf(p) >= 0); });
@@ -932,7 +829,6 @@
       var s = U.cur ? U.cur() : null;
       pins.forEach(function (p) { p.classList.toggle('sel', !!s && p.getAttribute('data-sp-pin') === s.id); });
     }
-    // scroll the list (never the locked page) so a tile sits in view
     function reveal(el) {
       if (!list || !el) return;
       var r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
@@ -948,8 +844,6 @@
       $$('[data-sp-li]', sp).forEach(function (li) { li.classList.toggle('st-on', !!curSt && li.getAttribute('data-sp-st') === curSt); });
       if (curSt) lightState(curSt); else light(null);
     }
-    // live status: the full form on the tiles ("Open now · till 11pm", "Opens 8am"), the pin labels too; the short
-    // form ("Closed · opens 10am") stays wherever it must keep to one line (the Visit mega list)
     var ops = $$('[data-op-short]'), spOps = $$('[data-sp-op]', sp);
     function paintOps() {
       if (!U.openState || !U.byId) return;
@@ -972,7 +866,6 @@
       r.addEventListener('focus', function () { light(id); });
       r.addEventListener('blur', function () { if (lit === id) light(null); });
     });
-    // a pin: hover lights it with its tile; a click or tap brings its tile into view, focused and flashing
     pins.forEach(function (p) {
       var id = p.getAttribute('data-sp-pin');
       p.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') light(id); });
@@ -995,7 +888,6 @@
     if (mapT) mapT.addEventListener('click', function () {
       var on = !sp.classList.contains('map-on'); sp.classList.toggle('map-on', on); mapT.setAttribute('aria-expanded', on ? 'true' : 'false');
     });
-    // the map leans towards the pointer and the two star layers drift against it (fine pointers only)
     if (FINE && !RM && side && pl) {
       var tk = false, ev = null;
       side.addEventListener('pointermove', function (e) {
@@ -1019,8 +911,6 @@
     }).observe(sp, { attributes: true, attributeFilter: ['class'] });
     d.addEventListener('click', function (e) { if (e.target.closest('[data-choose]')) setTimeout(sel, 0); });
     sel();
-
-    // "Use my location": sort the tiles by straight-line distance (same maths as the locations page), badge the miles
     var near = $('[data-sp-near]', sp), msg = $('[data-sp-msg]', sp);
     if (near && grid && U.miles) near.addEventListener('click', function () {
       if (!navigator.geolocation) { msg.textContent = 'This browser cannot share a location. Stores are listed by state.'; return; }
@@ -1043,11 +933,6 @@
       }, { timeout: 10000, maximumAge: 600000 });
     });
   }
-
-  /* ---------- search overlay: focus returns to its opener ---------- */
-  /* site.js closes any [data-close] click with drawer(false), which focuses the burger even when the drawer was never
-     open (search close button at 390 left focus on the menu button). A burger holding focus while the drawer is shut
-     counts as "focus was lost" here, so the real opener gets it back. */
   function lostFocus(box) {
     var a = d.activeElement, dr = $('[data-drawer]');
     return !a || a === d.body || a === html || box.contains(a) || (a.matches && a.matches('[data-burger]') && !(dr && dr.classList.contains('open')));
@@ -1063,10 +948,6 @@
       }
     }).observe(s, { attributes: true, attributeFilter: ['class'] });
   }
-
-  /* ---------- store picker: focus returns to its opener, the quick bar's store button included ----------
-     The quick bar is hidden while an overlay is open, so site.js's lastFocus.focus() lands on nothing (the body).
-     Once the picker closes, refresh the bar (nf.js NFQB) so it is visible again, then refocus the opener. */
   function initPickerFocus() {
     var p = $('[data-picker]'); if (!p) return;
     var opener = null;
@@ -1081,8 +962,6 @@
       raf(function () { if (o.isConnected && o.getClientRects().length && lostFocus(p)) o.focus({ preventScroll: true }); });
     }).observe(p, { attributes: true, attributeFilter: ['class'] });
   }
-
-  /* ---------- search overlay: the top five matches while typing, from the same index as the search page ---------- */
   function initSuggest() {
     var s = $('[data-search]'); if (!s) return;
     var q = $('#srch-q', s), box = $('[data-srch-sug]', s), list = $('[data-srch-res]', s), all = $('[data-srch-all]', s), st = $('[data-srch-st]', s);
@@ -1129,7 +1008,6 @@
     }
     q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(show, 120); });
     q.addEventListener('focus', function () { load(function () {}); }, { once: true });
-    // arrow keys move between the field and the suggestions
     function links() { return $$('a', box).filter(function (a) { return !a.hidden; }); }
     q.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' && !box.hidden) { var l = links(); if (l[0]) { e.preventDefault(); l[0].focus(); } } });
     box.addEventListener('keydown', function (e) {
@@ -1139,8 +1017,6 @@
       if (e.key === 'ArrowUp' && i === 0) q.focus(); else if (l[i + (e.key === 'ArrowDown' ? 1 : -1)]) l[i + (e.key === 'ArrowDown' ? 1 : -1)].focus();
     });
   }
-
-  /* ---------- tilt and glare ---------- */
   function initTilt() {
     if (RM || !FINE) return;
     $$('.mx-cat, .mx-card, [data-tg]').forEach(function (el) { el.classList.add('tg'); });
@@ -1169,7 +1045,6 @@
     d.addEventListener('pointerleave', function () { if (act) { off(act); act = null; } });
     w.addEventListener('blur', function () { if (act) { off(act); act = null; } });
   }
-
   run('calm', initCalm);
   run('mega', initMegaEsc);
   run('drawer', initDrawer);
@@ -1179,37 +1054,34 @@
   run('suggest', initSuggest);
   run('tilt', initTilt);
 })();
-
 ;
-/* nf-ext.js: links to the live Nova Farms store menus and to other sites open in a new tab (owner, 2026-12-10).
-   The live store menu (novafarms.com/stores/...) answers "403 Forbidden" when it is opened inside a framed view, such
-   as a phone preview tool; opened as its own page it is the same link the live site uses. The preview stays open
-   behind it. One capturing listener covers static links and the ones the store picker writes at run time. */
 (function () {
   'use strict';
+  var NOVA = /(^|\.)novafarms\.com$/i, LIVE = NOVA.test(location.hostname);
+  window.NFTAB = function (href) {
+    var u; try { u = new URL(href, location.href); } catch (x) { return false; }
+    if (!/^https?:$/.test(u.protocol) || u.host === location.host) return false;
+    return !(LIVE && NOVA.test(u.hostname));
+  };
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!a || a.target) return;
-    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
-    if (!/^https?:$/.test(u.protocol) || u.host === location.host) return;
+    if (!a) return;
+    if (!window.NFTAB(a.href)) {
+      if (LIVE && a.target === '_blank' && NOVA.test(a.hostname)) a.removeAttribute('target');
+      return;
+    }
+    if (a.target) return;
     a.target = '_blank';
     var r = (a.getAttribute('rel') || '').split(/\s+/).filter(Boolean);
     if (r.indexOf('noopener') < 0) r.push('noopener');
     a.setAttribute('rel', r.join(' '));
   }, true);
 })();
-
 ;
-/* nf-fit.js: no headline ever breaks a word across lines (owner: no cut text).
-   The brand display faces (HNE 93 Black, 73 Bold Extended) are very wide, so a long word such as "MASSACHUSETTS"
-   or "CONCENTRATES" can be wider than its column at some widths, and the overflow-wrap safety net then splits it.
-   For each headline in main, this measures its widest single word; if that word is wider than the headline's
-   content box, the font size steps down just enough for it to fit. Re-runs after the fonts load and on resize. */
 (function () {
   'use strict';
   var d = document, w = window;
   var SEL = 'main h1, main h2, main .h1, main .mega';
-
   function widest(el) {
     var max = 0, tw = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = d.createRange(), n, m, re, rs, sum, i;
     while ((n = tw.nextNode())) {
@@ -1223,7 +1095,6 @@
     }
     return max;
   }
-
   function fit() {
     var els = [].slice.call(d.querySelectorAll(SEL));
     els.forEach(function (el) { if (el.hasAttribute('data-fit')) { el.style.fontSize = ''; el.removeAttribute('data-fit'); } });
@@ -1238,7 +1109,6 @@
       }
     });
   }
-
   var t;
   function later() { clearTimeout(t); t = setTimeout(fit, 120); }
   try {
@@ -1248,25 +1118,15 @@
     w.addEventListener('resize', later);
   } catch (e) { if (w.console) console.warn('nf-fit', e); }
 })();
-
 ;
-/* nf-gutter.js: no strip at the right edge while an overlay is open (owner rule R90, flagged on Botera).
-   html keeps scrollbar-gutter: stable so nothing shifts. Carl's site.js locks the page for the drawer, store picker,
-   search and age gate by setting html overflow to hidden. With classic scrollbars (Windows desktop) that hides the
-   scrollbar and leaves its 15 to 17px gutter, which Chrome paints with one flat colour only, so it can never match a
-   page with several bands behind the dimmed layer. So on those screens the scrollbar stays: the page behind is held
-   still instead (wheel and keys outside the overlay's own scroll areas do nothing, and any other scroll snaps back).
-   Phones and overlay-scrollbar browsers have no gutter, so they keep Carl's lock unchanged. */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
   if (!('MutationObserver' in w)) return;
   var OPEN = '.sp.open, .srch.open, .dr.open, .gate.show';
   var holding = false, y0 = 0, gw = 0;
-  // the gutter width, measured while the page is not locked (once locked, clientWidth no longer shows it)
   function measure() { if (html.style.overflow !== 'hidden') gw = w.innerWidth - html.clientWidth; }
   measure(); w.addEventListener('resize', measure);
-  // the nearest scroll area under the pointer or focus; true only if it can still move in this direction
   function canScroll(el, dy) {
     for (; el && el !== d.body && el !== html; el = el.parentElement) {
       var oy = getComputedStyle(el).overflowY;
@@ -1299,14 +1159,12 @@
       w.removeEventListener('scroll', onScroll, { passive: true });
     }
   }
-  // Carl's lock() sets overflow hidden: where a gutter exists, undo it at once (before paint) and hold the page instead
   new MutationObserver(function () {
     if (html.style.overflow !== 'hidden') return;
-    if (!(gw > 0)) return; // no gutter on this screen: keep Carl's lock
+    if (!(gw > 0)) return; // no gutter on this screen: keep the base lock
     html.style.overflow = '';
     hold(true);
   }).observe(html, { attributes: true, attributeFilter: ['style'] });
-  // release when the last overlay closes
   function watch() {
     var els = d.querySelectorAll('.sp, .srch, .dr, .gate');
     if (!els.length) return;
@@ -1316,16 +1174,7 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { measure(); watch(); }); else watch();
   w.addEventListener('load', measure);
 })();
-
 ;
-/* nf-home.js · Home, Shop hub and category page interactions (revision 3). Progressive: every part works as plain HTML
-   without it, and every part honours prefers-reduced-motion.
-   - Shop by Category: the list switches the stage (hover, focus or tap-free auto cycle while on screen and untouched)
-   - rails: swipeable rows of deal cards get prev/next, an "n / total" counter and a progress line once they overflow
-   - FAQ accordion: buttons with aria-expanded, one answer open at a time, height eased (CSS grid rows)
-   - the Shop hub ring: the nine category objects turn on an orbit; drag (with inertia), wheel, buttons, keyboard focus
-   - reveals for this file's own blocks, with a settle sweep so a fast fling never leaves anything hidden; the same
-     sweep shows any of Carl's .rv / .split blocks that are on screen when the scroll stops */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -1336,11 +1185,6 @@
   var raf = w.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
   function run(name, fn) { try { fn(); } catch (e) { html.classList.remove('nfm'); if (w.console) console.warn('nf-home ' + name, e); } }
   function seen(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.top < w.innerHeight && r.bottom > 0; }
-
-  /* ---------- store status: one short line (R24) ----------
-     nf.js and site.js write "Closed · opens 10am tomorrow"; the next opening needs no "tomorrow", and the short form
-     is what lets every status in this file's rows and the hero strip stay on one line. Watched, because both scripts
-     rewrite the line. Only this file's own rows are touched. */
   function initStatus() {
     var els = $$('.h-hero__bar [data-open-for],.fs [data-open-for],.sh-st [data-open-for],.cg-row [data-open-for],.dl__store [data-open-for]');
     function trim(el) { var t = el.textContent, s = t.replace(/\s+tomorrow\s*$/i, ''); if (s !== t) el.textContent = s; }
@@ -1349,9 +1193,6 @@
       if ('MutationObserver' in w) new MutationObserver(function () { trim(el); }).observe(el, { childList: true, characterData: true, subtree: true });
     });
   }
-
-  /* ---------- rows that scroll sideways (the hero store strip, the deals store tabs): a fade on the trailing edge says
-     "more this way" instead of a word cut at the edge; it goes once the last item is in view ---------- */
   function initEdges() {
     function edge(sc, host) {
       function upd() { var over = sc.scrollWidth > sc.clientWidth + 2; host.classList.toggle('over', over); host.classList.toggle('end', !over || sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 4); }
@@ -1363,8 +1204,6 @@
     if (ul) edge(ul, bar);
     $$('.dl__tabs').forEach(function (t) { edge(t, t); });
   }
-
-  /* ---------- reveals: this file's blocks, plus a settle sweep for Carl's ---------- */
   var REV = '.hc,.bw,.hub-cl,.cg-steps,.cbr,.cg-other,.hs__t,.hp__t,.fs';
   function initReveal() {
     var els = $$(REV);
@@ -1376,14 +1215,11 @@
     var t = null;
     function sweep() {
       els.forEach(function (el) { if (!el.classList.contains('in') && seen(el)) { io.unobserve(el); el.classList.add('in'); } });
-      // Carl's reveals have no sweep of their own: whatever is on screen (or already scrolled past) is shown
       $$('.rv:not(.in),.split:not(.in)').forEach(function (el) { if (el.getBoundingClientRect().top < w.innerHeight) el.classList.add('in'); });
     }
     w.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(sweep, 180); }, { passive: true });
     setTimeout(sweep, 1400);
   }
-
-  /* ---------- Shop by Category: the list drives the stage ---------- */
   function initCats() {
     $$('.hc').forEach(function (hc) {
       var links = $$('[data-hc]', hc), slides = $$('[data-hc-s]', hc), stage = $('[data-hc-stage]', hc);
@@ -1411,8 +1247,6 @@
       plan();
     });
   }
-
-  /* ---------- rails: a row of cards that swipes, with controls once it overflows ---------- */
   function initRails() {
     $$('[data-rl]').forEach(function (rl) {
       var tr = $('[data-rl-track]', rl), ctl = $('[data-rl-ctl]', rl);
@@ -1420,8 +1254,6 @@
       var items = Array.prototype.slice.call(tr.children), prev = $('[data-rl-prev]', rl), next = $('[data-rl-next]', rl);
       var num = $('[data-rl-i]', rl), bar = $('[data-rl-bar]', rl), queued = false, settle = null;
       function step() { return items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : tr.clientWidth; }
-      // a card only partly in view keeps its picture and hides its words; marked once the row has settled, so a swipe
-      // never flickers the text of the cards it passes
       function peek() {
         var r = tr.getBoundingClientRect(), L = Math.max(r.left, 0) - 4, R = Math.min(r.right, d.documentElement.clientWidth) + 4;
         items.forEach(function (li) { var b = li.getBoundingClientRect(); li.classList.toggle('rl__x', b.left < L || b.right > R); });
@@ -1452,8 +1284,6 @@
       state();
     });
   }
-
-  /* ---------- FAQ accordion: one open at a time ---------- */
   function initFaq() {
     $$('[data-fx]').forEach(function (fx) {
       var rows = $$('.fx__i', fx);
@@ -1469,12 +1299,9 @@
           open(row, on);
         });
       });
-      // the height animation only switches on after the first layout, so the page never animates on load
       raf(function () { raf(function () { fx.classList.add('fx--on'); }); });
     });
   }
-
-  /* ---------- the Shop hub ring ---------- */
   function initRing() {
     var rg = $('[data-ring]'); if (!rg) return;
     var st = $('[data-ring-stage]', rg), items = $$('.rg__o', rg), n = items.length;
@@ -1485,13 +1312,7 @@
     var why = { hover: false, focus: false, off: false, drag: false, hidden: false };
     rg.classList.add('on');
     items.forEach(function (a) { a.setAttribute('draggable', 'false'); $$('img', a).forEach(function (im) { im.setAttribute('draggable', 'false'); }); });
-    // phones (a stage under 480px): nine objects on one orbit pile up (QA R114), so the ring becomes a carousel. The
-    // front object and its two neighbours show (the neighbours at 0.62 scale, overlapping the front by a few px at
-    // most); the rest fade out behind as they turn away.
     var SIDE = Math.sin(STEP), CSIDE = Math.cos(STEP), CGONE = Math.cos(STEP * 1.75);
-    // R1 (final round): wide screens space the nine objects evenly by distance along the orbit, not by angle, so two
-    // neighbours are always about a ninth of the orbit apart on screen and the front and back rows never cross at the
-    // ends (the even-angle orbit heaped them there: up to half of an object covered). ARC maps an arc fraction to an angle.
     var ARC = null, AM = 360;
     function arcTable() {
       var cum = [0], px = 0, py = ry, k, t, x, y;
@@ -1513,8 +1334,6 @@
         rx = Math.max(110, (W / 2 - 0.31 * is) / SIDE * 0.9);
         ry = Math.max(24, rx * 0.22);
       } else {
-        // the side objects (about 0.7 scale) stay inside the stage, so nothing passes the page's wrap edge; the orbit
-        // takes the stage's height, so the objects at its two ends stand clear of each other
         rx = Math.max(110, W / 2 - is * 0.44);
         ry = Math.max(40, Math.min(rx * 0.66, (H - is * 0.34 - 34) / 2));
         arcTable();
@@ -1568,11 +1387,8 @@
     function wake() { if (!running && !why.off && !why.hidden) { running = true; last = 0; raf(loop); } }
     function snap(dir) { target = Math.round(rot / STEP) * STEP - dir * STEP; wake(); }
     function toFront(i) { var t = -i * STEP; target = rot + norm(t - rot); wake(); }
-
     $('[data-ring-prev]', rg).addEventListener('click', function () { target = null; vel = 0; snap(-1); });
     $('[data-ring-next]', rg).addEventListener('click', function () { target = null; vel = 0; snap(1); });
-    // V4: only a keyboard focus turns the ring. A mouse or touch focus used to turn it under the pointer, so the press and the
-    // release landed on different objects and the click never opened anything.
     items.forEach(function (a, i) { a.addEventListener('focus', function () { var k = true; try { k = a.matches(':focus-visible'); } catch (x) { /* older engines */ } if (k && !down) toFront(i); }); });
     rg.addEventListener('focusin', function () { why.focus = true; });
     rg.addEventListener('focusout', function (e) { if (!rg.contains(e.relatedTarget)) why.focus = false; });
@@ -1580,7 +1396,6 @@
       st.addEventListener('mouseenter', function () { why.hover = true; });
       st.addEventListener('mouseleave', function () { why.hover = false; });
     }
-    // drag: horizontal moves turn the ring; vertical moves stay with the page (touch-action: pan-y)
     var down = null, moved = false, suppress = false;
     st.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
@@ -1615,7 +1430,6 @@
     st.addEventListener('pointercancel', end);
     st.addEventListener('click', function (e) { if (suppress) { e.preventDefault(); e.stopPropagation(); suppress = false; } }, true);
     st.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    // wheel: a sideways scroll turns the ring (and is kept); an up or down scroll lends it a spin and still scrolls the page
     st.addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); target = null; rot -= e.deltaX * 0.004; vel = 0; place(); clearTimeout(st.nfW); st.nfW = setTimeout(function () { snap(0); }, 160); }
       else if (!RM) { target = null; vel = Math.max(-4, Math.min(4, vel - e.deltaY * 0.004)); wake(); }
@@ -1626,10 +1440,6 @@
     measure();
     wake();
   }
-
-  /* ---------- auto-advance (R83): the deals rail and the Stars reviews move on their own every 5.6 s while on screen.
-     They pause on hover (fine pointers), on keyboard focus (:focus-visible) inside, for 8 s after the visitor touches,
-     scrolls or clicks them, while off screen and while the tab is hidden; reduced motion keeps them still. ---------- */
   function auto(host, step) {
     if (RM || !('IntersectionObserver' in w)) return;
     var hover = false, fv = false, on = false, quiet = 0;
@@ -1649,12 +1459,8 @@
     return true;
   }
   function initAuto() {
-    // V4: the deals are a grid that shows every deal at once, so nothing advances them any more; only the reviews move
     $$('[data-rvw]').forEach(function (rv) { auto(rv.closest('section') || rv, function () { nextIn(rv, '.rvw__c'); }); });
   }
-
-  /* ---------- rise masks release after the reveal (brief: .done, overflow visible), so a headline's soft shadow is never
-     cut square at each word box (X1) ---------- */
   function initSplit() {
     $$('.split').forEach(function (el) {
       function done() { setTimeout(function () { el.classList.add('done'); }, RM ? 0 : 1500 + $$('.w', el).length * 70); }
@@ -1664,7 +1470,6 @@
       mo.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
   }
-
   run('status', initStatus);
   run('auto', initAuto);
   run('split', initSplit);
@@ -1675,12 +1480,7 @@
   run('faq', initFaq);
   run('ring', initRing);
 })();
-
 ;
-/* nf-join.js · Join our rewards (/joinloyalty/): the sign-up form.
-   A design preview: it validates on the page, fills the progress rows, and on a valid submit shows the success state
-   with the chosen store's existing sign-up link. It makes no request and stores nothing (no fetch, no storage, and the
-   inputs carry no name attribute). Runs only when the form is on the page. No dependencies. */
 (function () {
   'use strict';
   var d = document, w = window;
@@ -1689,8 +1489,6 @@
   var RM = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || d).querySelector(s); };
   var el = function (id) { return d.getElementById('jn-' + id); };
-
-  /* today and the latest birth date that is 21 or older, as YYYY-MM-DD in local time */
   var now = new Date();
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
@@ -1705,8 +1503,6 @@
     return a;
   }
   var digits = function (v) { var s = String(v).replace(/\D/g, ''); return s.length === 11 && s.charAt(0) === '1' ? s.slice(1) : s; };
-
-  /* each check returns '' when the answer is fine, or the message to show */
   var RULES = {
     first: function (v) { return v.trim() ? '' : 'Please enter your first name.'; },
     last: function (v) { return v.trim() ? '' : 'Please enter your last name.'; },
@@ -1731,7 +1527,6 @@
   };
   var KEYS = ['first', 'last', 'dob', 'phone', 'email', 'store', 'tc'];
   var shown = {};
-
   function check(k, show) {
     var input = el(k), msg = RULES[k](input.value || '', input), box = $('[data-fld="' + k + '"]', f), err = el(k + '-err');
     if (show) shown[k] = true;
@@ -1742,8 +1537,6 @@
     err.textContent = bad ? msg : '';
     return !msg;
   }
-
-  /* the progress rows: one row lights per finished field */
   var meter = $('[data-jn-meter]'), rows = meter ? meter.querySelectorAll('li') : [], bar = meter && $('.jn-meter__r', meter);
   var count = meter && $('[data-jn-count]', meter), note = meter && $('[data-jn-msg]', meter);
   var MSG = ['Fill in each field to light up a row.', 'Nice start.', 'Nice start.', 'Keep going.', 'Over halfway.', 'Almost there.', 'One more to go.', 'All set. Hit Join now.'];
@@ -1758,7 +1551,6 @@
     meter.classList.toggle('is-full', n === KEYS.length);
     return n;
   }
-
   KEYS.forEach(function (k) {
     var input = el(k);
     var live = function () { check(k, false); meterUpd(); };
@@ -1766,12 +1558,10 @@
     input.addEventListener('change', function () { check(k, k === 'store' || k === 'tc'); meterUpd(); });
     input.addEventListener('blur', function () { if (input.value || shown[k]) check(k, true); meterUpd(); });
   });
-  /* phone: tidy the number into (555) 555 0123 once the reader leaves the field */
   el('phone').addEventListener('blur', function () {
     var s = digits(this.value);
     if (s.length === 10) { this.value = '(' + s.slice(0, 3) + ') ' + s.slice(3, 6) + ' ' + s.slice(6); check('phone', true); }
   });
-
   var done = el('done'), go = $('.jn-go', f);
   f.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1806,21 +1596,12 @@
   });
   meterUpd();
 })();
-
 ;
-/* nf-learn-x.js · revision 3b for Learn (owner, 2026-12-10: "more engaging and interactive so people are immersed").
-   - learn path: a reader ticks articles off on the article page ([data-lp-mark]); the list lives in localStorage on
-     this device only (no network). Rings ([data-lp-ring]) fill per topic and series, cards ([data-slug]) show a Read
-     check, and [data-lp-total] says how far the reader is. Without storage nothing of this shows (html.lpx is never set).
-   - swipe rows ([data-lsw]): on phones the shelves scroll sideways; a thin bar under each row shows where you are.
-   Nothing here hides content. No dependencies; reduced motion is respected in the CSS (rings and bars do not animate). */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement, KEY = 'nf-learn-read-v1';
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-learn-x.js ' + name, e); } }
-
-  /* ---------- learn path ---------- */
   var store = null;
   try { var t = '__nf'; w.localStorage.setItem(t, t); w.localStorage.removeItem(t); store = w.localStorage; } catch (e) { store = null; }
   function read() { try { var v = JSON.parse(store.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
@@ -1863,10 +1644,8 @@
     w.addEventListener('pageshow', paint);
     paint();
   }
-
-  /* ---------- swipe rows: a position bar under each sideways shelf (phones; CSS hides it elsewhere) ---------- */
   function initSwipe() {
-    $$('[data-lsw]').forEach(function (row) {
+    $$('[data-lsw],[data-lsw-bar]').forEach(function (row) {
       var bar = d.createElement('div'), th = d.createElement('i');
       bar.className = 'lsw'; bar.setAttribute('aria-hidden', 'true'); bar.appendChild(th);
       row.parentNode.insertBefore(bar, row.nextSibling);
@@ -1880,7 +1659,6 @@
         th.style.transform = 'translateX(' + (max > 0 ? (row.scrollLeft / max) * ((1 - size) / size) * 100 : 0).toFixed(2) + '%)';
       }
       function later() { if (!q) { q = true; (w.requestAnimationFrame || setTimeout)(upd); } }
-      /* snap to the row's own side padding (a % scroll-padding would resolve against the scroller, not the page) */
       function pad() { var l = getComputedStyle(row).paddingLeft; if (row.style.scrollPaddingInline !== l) { row.style.scrollPaddingInline = l; row.scrollLeft = 0; } }
       pad(); w.addEventListener('resize', pad);
       row.addEventListener('scroll', later, { passive: true });
@@ -1888,26 +1666,10 @@
       upd();
     });
   }
-
   run('path', initPath);
   run('swipe', initSwipe);
 })();
-
 ;
-/* nf-learn.js · the Learn destination (hub, education and editorial streams, glossary, FAQs, state rules, articles).
-   Runs after nf.js (reveals, library filter, glossary filter, article progress and contents) and nf-core.js (tilt and
-   glare on [data-tg]). Here:
-   - Start here ([data-lst]): the stage follows the row under the pointer or focus; on its own it moves on when the
-     lime line under the active row fills (paused while hovered, focused or off screen; never with reduced motion)
-   - topic bar ([data-ltb]): the tab for the section in view is marked and the lime line slides under it; on phones
-     the tab row scrolls itself so the marked tab stays in sight
-   - library ([data-lgrid]): whatever the filter leaves, the last row never holds a lone card (it widens into a
-     horizontal card, or the last two share the row)
-   - article cards from other templates get the same treatment as Learn's own: a cover of another shape sits whole
-     over a blurred copy of itself, and the frame tilts
-   - FAQ and state rule answers ease open and shut
-   - glossary: the letter for the group in view is marked, and on phones the letter row keeps it in sight
-   Nothing here hides content: every module is progressive and failures are contained. No dependencies. */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -1919,14 +1681,12 @@
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-learn.js ' + name, e); } }
   function px(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
   function hh() { return px(getComputedStyle(html).getPropertyValue('--hh')) || 78; }
-  /* where an anchor jump to el puts its top: the page's scroll padding plus el's own scroll margin */
   function landing(el) { return px(getComputedStyle(html).scrollPaddingTop) + (el ? px(getComputedStyle(el).scrollMarginTop) : 0); }
   function onScroll(fn) {
     var t = false;
     w.addEventListener('scroll', function () { if (!t) { t = true; raf(function () { t = false; fn(); }); } }, { passive: true });
     w.addEventListener('resize', fn);
   }
-  /* scroll a horizontal strip just enough to show el, without moving the page */
   function reveal(strip, el, centre) {
     if (!strip || !el || strip.scrollWidth <= strip.clientWidth + 2) return;
     var s = strip.getBoundingClientRect(), r = el.getBoundingClientRect(), x = strip.scrollLeft, pad = Math.max(24, px(getComputedStyle(strip).scrollPaddingRight) + 8), to = null;
@@ -1936,8 +1696,6 @@
     if (to === null) return;
     try { strip.scrollTo({ left: Math.max(0, to), behavior: RM ? 'auto' : 'smooth' }); } catch (e) { strip.scrollLeft = Math.max(0, to); }
   }
-
-  /* ---------- Start here: one cover on the stage, three guides beneath ---------- */
   function initStage() {
     var box = $('[data-lst]'); if (!box) return;
     var slides = $$('[data-lst-s]', box), rows = $$('[data-lst-r]', box), cur = 0;
@@ -1962,7 +1720,6 @@
       r.addEventListener('focus', function () { go(i); });
     });
     if (RM) return;
-    // advance when the active row's line has filled; hovering, focusing or scrolling away pauses the line
     var hover = false, focus = false, seen = false;
     function upd() { if (hover || focus || !seen) box.setAttribute('data-paused', ''); else box.removeAttribute('data-paused'); }
     box.addEventListener('mouseenter', function () { hover = true; upd(); });
@@ -1978,12 +1735,10 @@
     upd();
     box.setAttribute('data-auto', '');
   }
-
-  /* ---------- topic bar: the section in view ---------- */
   function initTopicBar() {
     var bar = $('[data-ltb]'); if (!bar) return;
     var strip = $('.ltb__s', bar), line = $('.ltb__bar', bar), links = $$('.ltb__a', bar), on = null;
-    var secs = links.map(function (a) { return d.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); });
+    var secs = links.map(function (a) { var h = a.getAttribute('href'); return h.charAt(0) === '#' ? d.getElementById(decodeURIComponent(h.slice(1))) : null; });
     function place(a) {
       if (!line || !a) return;
       line.style.setProperty('--x', a.offsetLeft + 'px');
@@ -1998,7 +1753,6 @@
         if (top !== null && Math.abs(t - top) < 3) { if (location.hash === '#' + s.id) k = i; return; } // sections side by side: the first leads, unless its neighbour was the jump target
         k = i; top = t;
       });
-      // the page's last section may never reach the line: once the end of the page is in sight, it is the one
       if (w.innerHeight + w.scrollY >= html.scrollHeight - 4) {
         for (var j = secs.length - 1; j >= 0; j--) { if (secs[j] && secs[j].getBoundingClientRect().top < w.innerHeight * 0.6) { if (j > k) k = j; break; } }
       }
@@ -2012,7 +1766,6 @@
       bar.classList.toggle('has-on', !!a);
       place(a);
     }
-    // a soft fade at the strip's right edge says there are more tabs, until the strip is scrolled to its end
     function edge() {
       if (!strip) return;
       bar.classList.toggle('ltb--ov', strip.scrollWidth > strip.clientWidth + 2);
@@ -2020,7 +1773,6 @@
       bar.classList.toggle('ltb--end', end);
       bar.classList.toggle('ltb--mid', !end && strip.scrollLeft > 4);
     }
-    // phones: arrows over the faded edges say the row scrolls (CSS shows them only while it overflows)
     if (strip && strip.parentNode) {
       [['pv', -1, 'M15 5l-7 7 7 7'], ['nx', 1, 'M9 5l7 7-7 7']].forEach(function (o) {
         var b = d.createElement('button');
@@ -2039,8 +1791,6 @@
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { upd(); edge(); });
     upd(); edge();
   }
-
-  /* ---------- library: never a lone card on the last row ---------- */
   function initLibrary() {
     var grid = $('[data-lgrid]'); if (!grid) return;
     var cards = $$('.pc', grid), busy = false;
@@ -2060,8 +1810,6 @@
     w.addEventListener('resize', later);
     fix();
   }
-
-  /* ---------- article cards rendered by other templates (shop guides): same cover rule, same tilt ---------- */
   function initCards() {
     $$('.pc__i').forEach(function (f) {
       if (FINE && !RM && !f.hasAttribute('data-tg')) f.setAttribute('data-tg', '');
@@ -2080,8 +1828,6 @@
       if (im.complete) check(); else im.addEventListener('load', check, { once: true });
     });
   }
-
-  /* ---------- FAQ and state rule answers ease open and shut ---------- */
   function initAccordion() {
     if (RM) return;
     $$('.lacc details.faq__i').forEach(function (dt) {
@@ -2107,8 +1853,6 @@
       });
     });
   }
-
-  /* ---------- glossary: the letter in view ---------- */
   function initGlossaryNav() {
     var az = $('.gl-az'), list = $('[data-gl-list]'); if (!az || !list) return;
     var links = $$('a', az), on = null;
@@ -2127,7 +1871,6 @@
     onScroll(upd);
     upd();
   }
-
   run('stage', initStage);
   run('topic bar', initTopicBar);
   run('library', initLibrary);
@@ -2135,13 +1878,7 @@
   run('accordion', initAccordion);
   run('glossary', initGlossaryNav);
 })();
-
 ;
-/* nf-misc.js · Our Story, Our Brands, Contact, Search, Site map, 404, blog listings and Carl's kept pages.
-   "Rows & Waves" motion for these pages: crop-row wipes and text rises (.ms-cw, .ms-rv), tilt and glare (.ms-tilt),
-   the brand stage on /brands/ ([data-bh]), phone snap rows with buttons and a counter ([data-ms-snap]), the blog grid
-   that never leaves a short last row ([data-ms-grid]) and a light counter-parallax ([data-ms-par]).
-   Every hidden state is keyed on html.nfm; if anything here fails, all of it is shown at once. No dependencies. */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -2149,8 +1886,6 @@
   var $ = function (s, r) { return (r || d).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var raf = w.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-  /* .sm-grp: the site map's long link groups use core's rise, whose 12% visibility threshold left the tall ones blank on a
-     1440 first screen; they rise here as soon as their top is on screen */
   var REV = '.ms-cw,.ms-rv,.sm-grp';
   function showAll() { $$(REV).forEach(function (el) { el.classList.add('in', 'done'); }); }
   function run(name, fn) { try { fn(); } catch (e) { showAll(); if (w.console) console.warn('nf-misc.js ' + name, e); } }
@@ -2159,8 +1894,6 @@
     w.addEventListener('scroll', function () { if (!t) { t = true; raf(function () { t = false; fn(); }); } }, { passive: true });
     w.addEventListener('resize', fn);
   }
-
-  /* ---------- reveals: wipe or rise once the top of an element is on screen (or has been flung past) ---------- */
   function initReveal() {
     var els = $$(REV);
     if (!els.length) return;
@@ -2187,11 +1920,8 @@
     onScroll(check);
     w.addEventListener('load', check);
     check();
-    // safety: anything still waiting after a while that sits above the fold line is shown
     setTimeout(check, 1200);
   }
-
-  /* ---------- tilt and glare towards a fine pointer ---------- */
   function initTilt() {
     if (RM || !w.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     $$('.ms-tilt').forEach(function (el) {
@@ -2217,13 +1947,10 @@
       });
     });
   }
-
-  /* ---------- /brands/ stage: nine brands, a crop-row wipe between them; hover or focus a logo to pick ---------- */
   function initStage() {
     var st = $('[data-bh]'); if (!st) return;
     var hero = st.closest('.bh') || st, frames = $$('[data-bh-f]', st), tabs = $$('[data-bh-t]', st);
     var nameEl = $('[data-bh-name]', st), lineEl = $('[data-bh-line]', st), row = $('.bh__tabs', st);
-    // phones hide the logo row: prev/next buttons, a counter and one progress bar run the stage instead
     var countEl = $('[data-bh-count]', st), bar = $('.bh__prog i', st), prevB = $('[data-bh-prev]', st), nextB = $('[data-bh-next]', st);
     function restartBar() { if (!bar) return; bar.classList.remove('on'); void bar.offsetWidth; bar.classList.add('on'); }
     if (frames.length < 2 || frames.length !== tabs.length) return;
@@ -2259,9 +1986,7 @@
     tabs.forEach(function (t, i) {
       t.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') go(i); });
       t.addEventListener('focus', function () { go(i); });
-      // the progress bar under the active logo runs the clock: when it fills, the next brand comes up
       var bar = $('i', t);
-      // reduced motion: no clock, no auto-advance (the CSS also stops the bars); the brands change only when asked
       if (bar && !RM) bar.addEventListener('animationend', function (e) { if (e.animationName === 'ms-prog' && t.classList.contains('on')) go((i + 1) % frames.length); });
     });
     if (bar && !RM) bar.addEventListener('animationend', function (e) { if (e.animationName === 'ms-prog') go((cur + 1) % frames.length); });
@@ -2274,8 +1999,6 @@
     st.addEventListener('focusout', function () { setTimeout(function () { why.focus = st.contains(d.activeElement); paused(); }, 0); });
     if ('IntersectionObserver' in w) new IntersectionObserver(function (es) { why.off = !es[0].isIntersecting; paused(); }).observe(st);
   }
-
-  /* ---------- phone snap rows: buttons, a counter, the next item peeking ---------- */
   function initSnap() {
     $$('[data-ms-snap]').forEach(function (box) {
       var track = $('.ms-snap__t', box); if (!track) return;
@@ -2302,8 +2025,6 @@
       upd();
     });
   }
-
-  /* ---------- blog listings: two cards left over share the last row, one left over runs wide ---------- */
   function initGrid() {
     $$('[data-ms-grid]').forEach(function (g) {
       function upd() {
@@ -2319,8 +2040,6 @@
       if ('MutationObserver' in w) new MutationObserver(upd).observe(g, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     });
   }
-
-  /* ---------- light counter-parallax (Our Story photo mosaic) ---------- */
   function initPar() {
     if (RM) return;
     var els = $$('[data-ms-par]'); if (!els.length) return;
@@ -2335,8 +2054,6 @@
     }
     onScroll(f); f();
   }
-
-  /* ---------- privacy policy: the jump index folds away on phones and marks the section being read ---------- */
   function initIndex() {
     var box = $('[data-pp-idx]'); if (!box) return;
     var mq = w.matchMedia('(max-width:56.1875rem)');
@@ -2355,7 +2072,6 @@
     }
     onScroll(f); f();
   }
-
   run('reveal', initReveal);
   run('index', initIndex);
   run('tilt', initTilt);
@@ -2364,13 +2080,7 @@
   run('grid', initGrid);
   run('parallax', initPar);
 })();
-
 ;
-/* nf-quiz.js · "Myth or fact?" cards on Learn ([data-mf], markup in src/templates/quiz.mjs).
-   Each card's answer is in the HTML; here it is hidden (inert, aria-hidden) until the reader taps Myth or Fact. Then
-   the card flips (CSS rotateY; with reduced motion the faces swap at once), the back says Correct or Not quite, focus
-   moves to the back, and the score line fills ("You got 3 of 8"). Try again turns every card back. State lives in
-   memory only: nothing is stored. Failures are contained; without this script every answer shows under its card. */
 (function () {
   'use strict';
   var d = document, w = window;
@@ -2429,18 +2139,7 @@
   function boot() { $$('[data-mf]').forEach(function (sec) { try { init(sec); } catch (e) { if (w.console) console.warn('nf-quiz.js', e); } }); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
 })();
-
 ;
-/* nf-time.js · home page interactions (revision 3, owner: "Farmacy-level interactivity").
-   (Owner, 2026-12-10: the map is the previous flat map again; the 3D plane, beams, sky and map drag were removed, so
-   the scrubber below now only sets each store tile's status and the open count.)
-   1. Find Us day/night scrubber: drag the sun (a range input) or drag across the map; the sky blends from day through
-      dusk to night, and each store's star lights or dims by that store's own hours for the chosen weekday (the hours
-      are rendered from STORES into data-nt-h; nothing is invented). Default: the stores' current local time (Eastern).
-   2. Creed scroll moment: the three creed lines light up one by one as the band scrolls through (opacity/transform
-      only, via one custom property). The photo's scroll-linked scale is nf.js's existing light parallax.
-   Both guard on their elements and do nothing without them. Reduced motion: no blend easing (the sky snaps to day,
-   dusk or night), no pin pulse, and the creed stays static and fully lit. */
 (function () {
   'use strict';
   var d = document, w = window;
@@ -2450,7 +2149,6 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   var DAYN = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
-
   function nyNow() {
     try {
       var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
@@ -2458,15 +2156,11 @@
       return { day: DAYS[DAYS.indexOf(o.weekday.slice(0, 3).toLowerCase())] || 'mon', min: (+o.hour % 24) * 60 + (+o.minute) };
     } catch (e) { var n = new Date(); return { day: DAYS[n.getDay()], min: n.getHours() * 60 + n.getMinutes() }; }
   }
-  /** 840 -> "2:00 PM" */
   function clock(m) { var h = Math.floor(m / 60) % 24, mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap; }
-  /** 480 -> "8am", 1380 -> "11pm" (the site's own short form) */
   function short(m) { var h = Math.floor(m / 60) % 24, mm = m % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + ap; }
   var smooth = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  /** daylight 0..1: sunrise 5:30 to 8:00, sunset 16:30 to 19:30 (a visual sky, not a store fact) */
   function sun(m) { return m < 720 ? smooth((m - 330) / 150) : smooth((1170 - m) / 180); }
   function mix(a, b, t) { return 'rgba(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(',') + ',' + (a[3] + (b[3] - a[3]) * t).toFixed(3) + ')'; }
-  // brand tokens as rgba: night state fills on navy, day state fills in field green light
   var C = {
     hasN: [161, 211, 62, 0.14], hasD: [90, 120, 31, 0.92],
     stN: [255, 255, 255, 0.05], stD: [90, 120, 31, 0.42],
@@ -2474,7 +2168,6 @@
     ekN: [92, 110, 129, 0.6], ekD: [19, 43, 69, 0.35],
     xN: [1, 28, 46, 0.95], xD: [58, 78, 20, 0.95], x2N: [1, 20, 34, 1], x2D: [40, 56, 14, 1]
   };
-
   function initTime() {
     var box = $('[data-nt]'), map = $('.h-find .map');
     if (!box || !map) return;
@@ -2494,7 +2187,6 @@
       if (!it.pin) return;
       it.label = it.pin.getAttribute('aria-label') || it.name;
     });
-
     function state(h, m) {
       var t = h[day], nd = DAYS[(DAYS.indexOf(day) + 1) % 7], nx = h[nd];
       if (t && m >= t[0] && m < t[1]) return { open: true, txt: 'Open · till ' + short(t[1]) };
@@ -2532,7 +2224,6 @@
     function schedule() { if (queued) return; queued = true; raf(function () { queued = false; paint(); }); }
     range.value = String(now.min);
     range.addEventListener('input', schedule);
-    // arrows step 15 minutes, Shift or Page keys an hour (the native step is 1 minute so "now" is exact)
     range.addEventListener('keydown', function (e) {
       var k = e.key, v = +range.value, step = e.shiftKey ? 60 : 15;
       if (k === 'ArrowRight' || k === 'ArrowUp') v = Math.min(1439, (Math.floor(v / step) + 1) * step);
@@ -2546,12 +2237,9 @@
       b.addEventListener('click', function () { day = b.getAttribute('data-nt-day'); paint(); });
     });
     $('[data-nt-reset]', box).addEventListener('click', function () { now = nyNow(); day = now.day; range.value = String(now.min); paint(); });
-
-    // tile focus lights its pin (site.js already pairs hover and pin clicks)
     var pins = $$('[data-pin]', map);
     function hl(id) { pins.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pin') === id); }); items.forEach(function (it) { it.li.classList.toggle('on', it.id === id); }); }
     items.forEach(function (it) { it.li.addEventListener('focusin', function () { hl(it.id); }); });
-    // "Your store": the store chosen on this device (localStorage nf:store, the key nf.js and site.js share)
     function mine() {
       var id = null; try { id = localStorage.getItem('nf:store'); } catch (e) {}
       items.forEach(function (it) { var on = it.id === id, b = $('[data-fs-mine]', it.li); it.li.classList.toggle('mine', on); if (b) b.hidden = !on; });
@@ -2561,7 +2249,6 @@
     w.addEventListener('storage', mine);
     paint();
   }
-
   function initCreed() {
     var cr = $('.cr'), stage = $('.cr__stage');
     if (!cr || !stage || RM) return;
@@ -2571,18 +2258,13 @@
       tick = false;
       var r = stage.getBoundingClientRect(), vh = w.innerHeight || 1;
       if (r.bottom < -vh || r.top > vh * 2) return;
-      // 0 as the stage enters at the bottom, 1 when its top reaches the top of the screen; lines light at .3 to .75
       cr.style.setProperty('--crp', Math.max(0, Math.min(1.2, (vh - r.top) / vh)).toFixed(3));
     }
     w.addEventListener('scroll', function () { if (!tick) { tick = true; raf(f); } }, { passive: true });
     w.addEventListener('resize', f);
     f();
   }
-
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-time.js ' + name, e); } }
-  /* owner (2026-12-10): on phones the hero's glowing starburst sits centred in the empty sky between the header and the
-     tagline plate, as a focal point. The space depends on the phone's height, so measure it: the star takes up to 70% of
-     the gap (at most 150px) and stays hidden when the gap is under 80px, so it never touches the header or the words. */
   function initStar() {
     var hero = $('.h-hero'), star = $('.h-hero__star'), plate = $('.h-hero__h1'), hdr = $('header');
     if (!hero || !star || !plate) return;
@@ -2601,20 +2283,11 @@
     w.addEventListener('load', place);
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(place);
   }
-
   run('time', initTime);
   run('star', initStar);
   run('creed', initCreed);
 })();
-
 ;
-/* nf-v4.js (client revisions, 2026-12-16):
-   - the Shop menu opens on hover for any mouse, also on laptops that have a touch screen, and a click on an open menu
-     keeps it open (site.js closed it again, which read as "it doesn't open")
-   - the shop board: the chosen store's deals, as text with a square picture, in the Shop menu and the Shop now panel
-   - the Shop now panel: every plain "Shop now" opens it before the e-comm; pick or change the store, then shop
-   - the quick bar: whatever you tap turns lime
-   - "Deals" buttons scroll to the deals row on the page */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -2626,8 +2299,6 @@
   function run(n, f) { try { f(); } catch (e) { if (w.console) console.warn('nf-v4 ' + n, e); } }
   var NFS = function () { return w.NFS || { cur: function () { return null; }, url: function (u) { return u; }, target: function (s) { return s.menu; }, open: function () { return null; } }; };
   var STORES = function () { return (w.NF && (w.NF.stores || w.NF)) || []; };
-
-  /* ---------- menus: hover for every mouse ---------- */
   function initHover() {
     var lastType = 'mouse', bypass = false, t = null;
     d.addEventListener('pointerdown', function (e) { lastType = e.pointerType || 'mouse'; }, true);
@@ -2645,8 +2316,6 @@
       e.stopPropagation(); e.preventDefault();      // a mouse click on the open menu keeps it open
     }, true);
   }
-
-  /* ---------- the shop board ---------- */
   function row(x, tag, i) {
     var U = NFS().url;
     return '<li style="--i:' + i + '"><a class="sbd" href="' + esc(x.h) + '" rel="noopener"><span class="sbd__b">' + (tag ? '<span class="sbd__s">' + esc(tag) + '</span>' : '') +
@@ -2657,9 +2326,10 @@
     $$('[data-sb-deals]').forEach(function (box) {
       var max = box.getAttribute('data-sb-deals') === 'mega' ? 4 : 6, out = '';
       if (s && s.deals.length) out = '<ul class="sb__dl">' + s.deals.slice(0, max).map(function (x, i) { return row(x, '', i); }).join('') + '</ul>';
-      else if (s) out = '<p class="sb__none">No posted deals at ' + esc(s.name) + ' right now. The live menu always has today’s prices.</p>';
+      else if (s) out = '<div class="sb__nd"><p class="sb__none">No posted deals at ' + esc(s.name) + ' right now. Members hear about new offers first.</p><ul class="sb__dl">' +
+        row({ h: N.url(s.join), o: 'Join Nova Loyal', w: 'Sign up for ' + s.name, i: '/assets/nf/deals/nova-2-400.webp' }, '', 0) +
+        row({ h: s.menu, o: 'Shop the menu', w: 'Today’s prices at ' + s.name, i: s.pic }, '', 1) + '</ul></div>';
       else {
-        // one deal per store, a different one each time where the stores share the same offers
         var one = STORES().filter(function (x) { return x.deals.length; }), seen = {};
         out = '<ul class="sb__dl">' + one.slice(0, max).map(function (x, i) {
           var pick = x.deals.filter(function (y) { return !seen[y.o + y.w]; })[0] || x.deals[0]; seen[pick.o + pick.w] = 1;
@@ -2672,14 +2342,11 @@
     $$('[data-sb-more]').forEach(function (a) { a.href = s && s.deals.length ? N.url(s.page) + '#deals' : home; });
     $$('[data-sb-more-l]').forEach(function (el) { el.textContent = s && s.deals.length ? 'See all ' + s.deals.length + ' deals' : 'See all deals'; });
     $$('[data-sb-all]').forEach(function (el) { el.textContent = s ? 'The full ' + s.name + ' menu' : 'The full menu'; });
-    // a category the chosen store has no shelf for stays out of the grid (its e-comm leaves it out too)
     $$('.sb .ci-l li, .dr__ci li').forEach(function (li) {
       var c = $('a', li).getAttribute('data-cat'), known = s && s.cats && Object.keys(s.cats).length;
       li.hidden = !!(known ? !s.cats[c] : s && c === 'merch');
     });
   }
-
-  /* ---------- the Shop now panel ---------- */
   function initPanel() {
     var sn = $('[data-sn]'); if (!sn) return;
     var p = $('.sn__p', sn), title = $('[data-sn-title]', sn), tog = $('[data-sn-toggle]', sn), list = $('[data-sn-stores]', sn), last = null, pend = null;
@@ -2698,7 +2365,6 @@
     }
     function close() { if (!sn.classList.contains('open')) return; sn.classList.remove('open'); html.style.overflow = ''; if (last && last.focus) last.focus({ preventScroll: true }); }
     sn.nfOpen = open;
-    // before site.js: a plain Shop now (no category, not the store chip) opens the panel
     d.addEventListener('click', function (e) {
       if (!e.target.closest || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
       var a = e.target.closest('a[data-pick]:not([data-cat]):not([data-storechip])');
@@ -2719,24 +2385,20 @@
       paint();
       if (!sn.classList.contains('open')) return;
       var s = NFS().cur(), go = pend; pend = null; state(false);
-      // the menu opens in its own tab, like every link to the live menus (nf-ext.js)
-      if (s && go) { var a = d.createElement('a'); a.href = NFS().target(s, go.cat); a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; d.body.appendChild(a); a.click(); d.body.removeChild(a); close(); return; }
+      if (s && go) { var a = d.createElement('a'); a.href = NFS().target(s, go.cat); if (!w.NFTAB || w.NFTAB(a.href)) { a.target = '_blank'; a.rel = 'noopener'; } a.hidden = true; d.body.appendChild(a); a.click(); d.body.removeChild(a); close(); return; }
       p.focus({ preventScroll: true });
     });
-    // a tap on the store that is already yours closes the list again
     list.addEventListener('click', function (e) { var b = e.target.closest('[data-mystore]'); if (b && b.getAttribute('aria-pressed') === 'true') state(false); });
     d.addEventListener('keydown', function (e) {
       if (!sn.classList.contains('open')) return;
       if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
       if (e.key !== 'Tab') return;
-      var f = $$('a[href],button:not([disabled])', p).filter(function (x) { return x.offsetParent !== null; }); if (!f.length) return;
+      var f = $$('a[href],button:not([disabled])', p).filter(function (x) { return x.offsetParent !== null && w.getComputedStyle(x).visibility !== 'hidden'; }); if (!f.length) return;
       var a = f[0], z = f[f.length - 1], on = d.activeElement;
       if (e.shiftKey && (on === a || on === p)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && on === z) { e.preventDefault(); a.focus(); } else if (!p.contains(on)) { e.preventDefault(); a.focus(); }
     }, true);
     w.addEventListener('pageshow', function (e) { if (e.persisted) close(); });
   }
-
-  /* ---------- Deals: scroll to the row ---------- */
   function toDeals() {
     var el = d.getElementById('deals'); if (!el) return false;
     var h = $('[data-hd]'), off = h ? h.getBoundingClientRect().height : 70;
@@ -2748,13 +2410,10 @@
       if (!e.target.closest || e.ctrlKey || e.metaKey) return;
       var a = e.target.closest('[data-deals-go],[data-qb-deals],[data-sb-more]'); if (!a) return;
       var u = a.getAttribute('href') || '', same = a.hasAttribute('data-deals-go') || u.charAt(0) === '#' || (a.pathname === w.location.pathname);
-      // the quick bar's Deals stays on a page that has its own deals row
       if (!same && !(a.hasAttribute('data-qb-deals') && d.getElementById('deals'))) return;
       if (toDeals()) { e.preventDefault(); $$('.mg.open').forEach(function (m) { m.classList.remove('open'); }); $$('.nav__a').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); var dr = $('.dr.open'); if (dr) { dr.classList.remove('open'); html.style.overflow = ''; $('[data-burger]').setAttribute('aria-expanded', 'false'); } setTimeout(toDeals, 10); }
     });
   }
-
-  /* ---------- quick bar: what you tap turns lime; the Deals button is lime while the deals are on screen ---------- */
   function initQuick() {
     var qb = $('[data-qb]'); if (!qb) return;
     var items = $$('[data-qb-i]', qb);
@@ -2767,19 +2426,151 @@
   }
   run('hover', initHover); run('paint', paint); run('panel', initPanel); run('deals', initDeals); run('quick', initQuick);
 })();
-
 ;
-/* nf-visit-x.js: store, nearby and pharmacy pages (revision 3, "too wordy"). The compact visit panel (today's hours,
-   full week behind a toggle), discount tiles and the savings calculator, "Read more" folds and place cards. Every fold
-   is switched on here (is-js / is-clamp), so without this script all copy simply shows. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  var RM = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var PHONE = w.matchMedia ? w.matchMedia('(max-width:56.1875rem)') : { matches: false };
+  function run(n, f) { try { f(); } catch (e) { if (w.console) console.warn('nf-v5 ' + n, e); } }
+  var cur = function () { return w.NFS ? w.NFS.cur() : null; };
+  var url = function (u) { return w.NFS ? w.NFS.url(u) : u; };
+  var STORES = function () { return (w.NF && w.NF.stores) || []; };
+  function today() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function notices() {
+    var t = today(), s = cur();
+    $$('[data-nb]').forEach(function (box) {
+      var st = box.getAttribute('data-nb-store'), n = 0;
+      $$('[data-nb-i]', box).forEach(function (li) {
+        var f = li.getAttribute('data-from'), u = li.getAttribute('data-until'), on = !(f && t < f) && !(u && t > u);
+        li.hidden = !on; if (on) n++;
+      });
+      box.setAttribute('data-n', n);
+      box.hidden = !n || !!(st && (!s || s.id !== st));
+    });
+  }
+  function initFold() {
+    var sn = $('[data-sn]'); if (!sn) return;
+    var rows = $$('[data-sbx]', sn), sc = $('.sn__body', sn), was = false;
+    function set(b, on) { b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    rows.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = b.getAttribute('aria-expanded') !== 'true';
+        rows.forEach(function (x) { set(x, x === b && on); });
+        if (on) setTimeout(function () {
+          var r = b.parentNode.getBoundingClientRect(), s = sc.getBoundingClientRect();
+          if (r.bottom > s.bottom - 8 || r.top < s.top) sc.scrollTo({ top: sc.scrollTop + Math.min(r.top - s.top - 10, Math.max(r.bottom - s.bottom + 16, r.top - s.top - 10 > 0 ? 0 : r.top - s.top - 10)), behavior: RM ? 'auto' : 'smooth' });
+        }, RM ? 0 : 470);
+      });
+    });
+    new MutationObserver(function () { var on = sn.classList.contains('open'); if (on && !was) rows.forEach(function (x) { set(x, false); }); was = on; }).observe(sn, { attributes: true, attributeFilter: ['class'] });
+  }
+  function follow() {
+    var s = cur();
+    $$('[data-tb]').forEach(function (tb) {
+      var own = s && $('[data-tb-s="' + s.id + '"]', tb);
+      tb.classList.toggle('tb--one', !!own);
+      $$('[data-tb-s]', tb).forEach(function (g) { g.hidden = !!(own && g !== own); });
+    });
+    $$('[data-pk-deals]').forEach(function (el) {
+      var list = s ? s.deals.slice(0, 3) : STORES().filter(function (x) { return x.deals.length; }).slice(0, 3).map(function (x, i) { return x.deals[i % x.deals.length]; }), seen = {}, out = '';
+      list.forEach(function (x) { if (seen[x.i]) return; seen[x.i] = 1; out += '<i><img src="' + url(x.i) + '" alt="" width="104" height="104" loading="lazy" decoding="async"></i>'; });
+      el.innerHTML = out;
+    });
+    $$('[data-dr-meta]').forEach(function (el) { el.textContent = s ? s.type : 'Six stores · MA CT NJ ME'; });
+    $$('[data-dr-at]').forEach(function (el) { var t = el.getAttribute('data-dr-at') || (s ? s.name : ''); el.textContent = t; el.hidden = !t; });
+  }
+  function initLine() {
+    var qb = $('[data-qb]'), ind = qb && $('[data-qb-ind]', qb); if (!ind) return;
+    var box = ind.parentNode;
+    function move() {
+      var a = $('.qb__a.is-on', qb); if (!a || !a.offsetWidth) return;
+      var pad = Math.min(14, a.offsetWidth * 0.14);
+      ind.style.setProperty('--qx', (a.offsetLeft + pad) + 'px'); ind.style.setProperty('--qw', (a.offsetWidth - 2 * pad) + 'px');
+    }
+    $$('.qb__a', qb).forEach(function (a) { new MutationObserver(move).observe(a, { attributes: true, attributeFilter: ['class'], childList: true }); });
+    if (w.ResizeObserver) new ResizeObserver(move).observe(box); else w.addEventListener('resize', move);
+    move(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(move);
+  }
+  function all() { run('news', notices); run('follow', follow); }
+  all(); run('fold', initFold); run('line', initLine);
+  d.addEventListener('nf:store', all);
+  if (PHONE.addEventListener) PHONE.addEventListener('change', function () { $$('[data-sbx]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); });
+})();
+;
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var RM = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  function init(box) {
+    var items = $$('[data-chx-i]', box), phs = $$('[data-chx-ph]', box), shown = 0, want = 0, held = 0;
+    var btn = function (it) { return it.querySelector('[data-chx-b]'); };
+    function set(it, on) { it.classList.toggle('on', on); btn(it).setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    function warm(k) { var im = phs[k] && phs[k].querySelector('img'); if (im) im.loading = 'eager'; return im; }
+    phs.forEach(function (p) {
+      p.addEventListener('animationend', function (e) { if (e.target === p) { p.classList.remove('wipe'); phs.forEach(function (x) { x.classList.remove('was'); }); } });
+    });
+    function photo(k) {
+      want = k; if (k === shown || !phs[k]) return;
+      var im = warm(k), done = false;
+      function go() {
+        if (done || want !== k) return; done = true;
+        phs.forEach(function (p, i) { p.classList.remove('wipe'); p.classList.toggle('was', i === shown); p.classList.toggle('on', i === k); });
+        if (!RM) phs[k].classList.add('wipe'); else phs[shown].classList.remove('was');
+        shown = k;
+      }
+      if (im && im.decode) im.decode().then(go, go); else go();
+      setTimeout(go, 1500);
+    }
+    function hold(b) {
+      var r = b.getBoundingClientRect(), hd = d.querySelector('.hd'), low = (hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0) + 8;
+      var y = Math.max(low, Math.min(r.top, w.innerHeight - r.height - 90)), t0 = Date.now(), id = ++held;
+      function stop() { if (held === id) held++; }
+      ['wheel', 'touchmove', 'keydown'].forEach(function (n) { w.addEventListener(n, stop, { once: true, passive: true }); });
+      (function tick() {
+        if (held !== id) return;
+        var dy = b.getBoundingClientRect().top - y;
+        if (Math.abs(dy) >= 1) w.scrollBy({ top: dy, left: 0, behavior: 'instant' });
+        if (Date.now() - t0 < (RM ? 60 : 640)) w.requestAnimationFrame(tick); else stop();
+      })();
+    }
+    items.forEach(function (it, k) {
+      var b = btn(it);
+      b.addEventListener('pointerenter', function () { warm(k); });
+      b.addEventListener('focus', function () { warm(k); });
+      b.addEventListener('click', function () {
+        var on = !it.classList.contains('on');
+        hold(b);
+        items.forEach(function (x) { if (x !== it && x.classList.contains('on')) set(x, false); });
+        set(it, on);
+        if (on) photo(k);
+      });
+    });
+    var wide = !w.matchMedia || w.matchMedia('(min-width:56.25rem)').matches;
+    items.forEach(function (it, k) { set(it, wide && k === 0); });
+    box.style.overflowAnchor = 'none';
+    box.classList.add('is-js');
+    w.requestAnimationFrame(function () { w.requestAnimationFrame(function () { box.classList.add('go'); }); });
+  }
+  function start() {
+    $$('[data-chx]').forEach(function (box) {
+      try { init(box); } catch (e) { box.classList.remove('is-js', 'go'); $$('[data-chx-i]', box).forEach(function (it) { it.classList.add('on'); }); if (w.console) console.warn('nf-visit-v5', e); }
+    });
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+})();
+;
 (function () {
   'use strict';
   var d = document, w = window;
   function $$(s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); }
   function run(n, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-visit-x ' + n, e); } }
   function flip(btn, open, lab, a, b) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (lab) lab.textContent = open ? b : a; }
-
-  /* ---- visit panel: today's row, full week behind a toggle */
   function initHours() {
     $$('[data-stxv]').forEach(function (box) {
       var tbl = box.querySelector('[data-hours-for]'), btn = box.querySelector('[data-stxv-week]');
@@ -2794,8 +2585,6 @@
       btn.addEventListener('click', function () { var o = !box.classList.contains('is-open'); box.classList.toggle('is-open', o); flip(btn, o, lab, 'Full week hours', 'Hide week hours'); });
     });
   }
-
-  /* ---- discount tiles: tap (or hover, CSS) shows the conditions */
   function initTiles() {
     $$('.stc-tiles').forEach(function (ul) {
       ul.classList.add('is-js');
@@ -2808,8 +2597,6 @@
       });
     });
   }
-
-  /* ---- savings calculator: only the percentages printed on the page (data-pct, read from the copy at build) */
   function initCalc() {
     $$('[data-stc-calc]').forEach(function (box) {
       var chips = $$('[data-stc-g]', box), r = box.querySelector('[data-stc-amt]');
@@ -2827,8 +2614,6 @@
       r.addEventListener('input', paint); paint();
     });
   }
-
-  /* ---- read more: fold only when the rest is taller than the fold */
   function initMore() {
     $$('[data-vxr]').forEach(function (box) {
       var c = box.querySelector('.vxr__c'), b = box.querySelector('.vxr__b'); if (!c || !b) return;
@@ -2842,8 +2627,6 @@
       });
     });
   }
-
-  /* ---- place cards: two lines each, "More" for the whole entry, "Show all" past six */
   function initPlaces() {
     $$('[data-vxp]').forEach(function (box) {
       box.classList.add('is-js');
@@ -2862,18 +2645,10 @@
       }
     });
   }
-
   function init() { run('hours', initHours); run('tiles', initTiles); run('calc', initCalc); run('more', initMore); run('places', initPlaces); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })();
-
 ;
-/* nf-visit.js · Visit Us motion and interactions (revision 3). Appended after nf.js by the build; no dependencies.
-   Crop-row image wipes ([data-vw]) and staggered rises ([data-vup]), card tilt with a sheen ([data-vtilt], fine pointers
-   only), the locator's night map (pointer tilt, the state you are reading lights up, wide cards follow the filters),
-   snap rows with arrows and progress ([data-vrow]), the first visit rail (photo, numeral and bar follow the step you
-   read) and FAQ answers that ease open. Hidden states are keyed on html.nfv, which is only set here, and every module
-   fails open: an error shows everything and leaves the page as plain HTML. */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
@@ -2889,8 +2664,6 @@
   }
   function run(name, fn) { try { fn(); } catch (e) { showAll(); if (w.console) console.warn('nf-visit.js ' + name, e); } }
   if (!RM && IO && html.classList.contains('nfm')) html.classList.add('nfv');
-
-  /* ---------- reveals: crop-row wipes and rises, with a settle sweep so nothing on screen stays hidden ---------- */
   function initReveal() {
     var ups = $$('[data-vup]');
     ups.forEach(function (el) {
@@ -2908,7 +2681,6 @@
       }
     }
     var io = new IntersectionObserver(function (es) {
-      // shown on entry, or as soon as it is found already scrolled past (fast scrolls and jumps skip frames)
       es.forEach(function (e) { if (e.isIntersecting || (e.boundingClientRect.bottom < 0 && e.boundingClientRect.width)) { io.unobserve(e.target); show(e.target); } });
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
     els.forEach(function (el) { io.observe(el); });
@@ -2927,8 +2699,6 @@
     w.addEventListener('beforeprint', showAll);
     setTimeout(sweep, 1200);
   }
-
-  /* ---------- tilt and sheen: 5deg at most, fine pointers only ---------- */
   function initTilt() {
     if (RM || !FINE) return;
     $$('[data-vtilt]').forEach(function (el) {
@@ -2950,8 +2720,6 @@
       });
     });
   }
-
-  /* ---------- locator: the night map ---------- */
   function initMap() {
     var map = $('.lcx [data-vmap]'); if (!map) return;
     var pins = $$('.vmap__pin', map), list = $('[data-lc-list]');
@@ -2959,7 +2727,6 @@
       if (st) map.setAttribute('data-focus', st); else map.removeAttribute('data-focus');
       pins.forEach(function (p) { p.classList.toggle('is-f', !!st && p.getAttribute('data-st') === st); });
     }
-    // the state group you are reading lights up on the map (only where the map stays in view beside the list)
     var wide = w.matchMedia('(min-width: 900px)');
     if (IO && list) {
       var seen = {};
@@ -2972,7 +2739,6 @@
       }, { rootMargin: '-40% 0px -40% 0px' });
       $$('[data-lst]', list).forEach(function (g) { io.observe(g); });
     }
-    // hovering or focusing a state tab previews that state
     $$('[data-lc-state]').forEach(function (b) {
       var st = (b.getAttribute('data-lc-state') || '').toLowerCase();
       function on() { if (st) map.setAttribute('data-hl', st); }
@@ -2980,7 +2746,6 @@
       b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off);
       b.addEventListener('focus', on); b.addEventListener('blur', off);
     });
-    // a gentle tilt towards the pointer
     if (!RM && FINE) {
       var box = map.parentNode, pend = false, ev = null;
       box.addEventListener('pointermove', function (e) {
@@ -2996,8 +2761,6 @@
       box.addEventListener('pointerleave', function () { map.style.removeProperty('--mx'); map.style.removeProperty('--my'); });
     }
   }
-
-  /* ---------- locator: an odd number of visible cards gives the first one the full row, after every filter or sort ---------- */
   function initWide() {
     var list = $('.lcx [data-lc-list]'); if (!list) return;
     var busy = false;
@@ -3014,8 +2777,6 @@
     new MutationObserver(function () { if (!busy) { busy = true; raf(fit); } })
       .observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   }
-
-  /* ---------- snap rows: arrows, a progress bar, and a tab stop only while the row actually scrolls ---------- */
   function initRows() {
     $$('[data-vrow]').forEach(function (row) {
       var s = $('[data-vrow-s]', row), prev = $('[data-vrow-prev]', row), next = $('[data-vrow-next]', row), bar = $('[data-vrow-bar]', row);
@@ -3045,20 +2806,16 @@
       upd();
     });
   }
-
-  /* ---------- first visit: the rail follows the step you are reading ---------- */
   function initFirstVisit() {
     var rail = $('[data-fv-rail]'), steps = $$('[data-fv]'); if (!rail || !steps.length || !IO) return;
     var phs = $$('[data-fv-ph]', rail), cur = 0;
     var nav = $('[data-fv-nav] ol'), links = $$('[data-fv-link]');
-    // the step nav marks the step you are reading and keeps it in view inside its own row (never scrolls the page)
     function mark(k) {
       links.forEach(function (a, i) { a.classList.toggle('on', i === k); if (i === k) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
       var a = links[k]; if (!nav || !a || nav.scrollWidth <= nav.clientWidth + 2) return;
       var l = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
       if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, l), behavior: RM ? 'auto' : 'smooth' }); else nav.scrollLeft = l;
     }
-    // the wipe's stripes come off as soon as it ends, so no seams stay on the photo
     phs.forEach(function (p) { p.addEventListener('animationend', function () { p.classList.remove('wipe'); }); });
     function go(k) {
       if (k === cur) return;
@@ -3076,8 +2833,6 @@
     }, { rootMargin: '-45% 0px -50% 0px' });
     steps.forEach(function (s) { io.observe(s); });
   }
-
-  /* ---------- FAQ answers ease open and shut (never animated while the <details> is closed) ---------- */
   function initFaq() {
     if (RM) return;
     $$('.vx-faq details').forEach(function (dt) {
@@ -3103,19 +2858,15 @@
       });
     });
   }
-
-  /* ---------- store status on one line: "Closed · opens 10am", without "tomorrow" (Visit pages only) ---------- */
   function initStatus() {
     if (!d.body || !d.body.classList.contains('visit')) return;
     var els = $$('main [data-open-for]'); if (!els.length) return;
     function trim(el) { var t = el.textContent, s = t.replace(/\s+tomorrow\s*$/i, ''); if (s !== t) el.textContent = s; }
     els.forEach(trim);
     if (!('MutationObserver' in w)) return;
-    // site.js repaints every status each minute; trim each repaint (writing the same text again changes nothing)
     var mo = new MutationObserver(function (ms) { ms.forEach(function (m) { var el = m.target.nodeType === 1 ? m.target : m.target.parentNode; if (el && el.closest) { el = el.closest('[data-open-for]'); if (el) trim(el); } }); });
     els.forEach(function (el) { mo.observe(el, { childList: true, characterData: true, subtree: true }); });
   }
-
   run('reveal', initReveal);
   run('tilt', initTilt);
   run('map', initMap);
