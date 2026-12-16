@@ -4946,7 +4946,7 @@ a.rg__cap:hover :is(b,svg),a.rg__cap:focus-visible :is(b,svg){color:var(--navy)}
   .sb__x[aria-expanded="true"] .pk{opacity:0;transition:opacity .2s}
   .sb__x:focus-visible{outline:3px solid var(--wave);outline-offset:-7px;border-radius:var(--r)}
   .sb--panel .sb__pn{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .45s var(--out),visibility 0s linear .45s}
-  .sb--panel .sb__x[aria-expanded="true"]~.sb__pn{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .45s var(--out),visibility 0s}
+  .sb--panel .sb__x[aria-expanded="true"]~.sb__pn{grid-template-rows:1fr;visibility:inherit;transition:grid-template-rows .45s var(--out),visibility 0s}
   .sb--panel .sb__pi{display:block;min-height:0;overflow:hidden}
   .sb--panel .sb__cat{order:0;padding:0;border-radius:var(--r);background:var(--white);box-shadow:inset 0 0 0 3px var(--navy)}
   .sb--panel .sb__deal{order:0;padding:0;border-radius:var(--r);gap:0}
@@ -4985,7 +4985,14 @@ a.rg__cap:hover :is(b,svg),a.rg__cap:focus-visible :is(b,svg){color:var(--navy)}
 .dr__big .dr__row[aria-expanded="true"]{color:var(--white)}
 .dr__big .dr__row[aria-expanded="true"] .dr__chev{background:none;color:var(--lime)}
 .dr__big .dr__row[aria-expanded="true"] .pk{opacity:0;transition:opacity .2s}
-.dr .dr__big .dr__ci{margin:0;padding:2px 12px 14px}
+.dr .dr__big .dr__ci{margin:0;padding:2px 12px 14px;--cn:3}
+@media (max-width:31.25rem){.sb--panel .ci-l{--cn:3}}
+@media (max-width:24.375rem){
+  .sb--panel .sb__cat .ci-l,.dr .dr__big .dr__ci{--cg:5px;padding-inline:8px}
+  .sb--panel .ci,.dr .dr__ci .ci{padding-inline:0}
+  .sb--panel .ci__n,.dr .dr__ci .ci__n{letter-spacing:-.03em}
+}
+@media (max-width:22.4375rem){.sb--panel .ci__n,.dr .dr__ci .ci__n{letter-spacing:0;text-transform:none}}
 .dr__big:not(.dr__big--deal){box-shadow:inset 0 0 0 2px var(--lime)}
 .dr__big--deal{position:relative;isolation:isolate;overflow:hidden;background:var(--lime) url(../nf/kit/recipe-waves-lime-800.webp) 50% 50%/cover;box-shadow:none;color:var(--navy)}
 .dr__big--deal .dr__row,.dr__big--deal .dr__row[aria-expanded="true"]{min-height:92px;color:var(--navy)}

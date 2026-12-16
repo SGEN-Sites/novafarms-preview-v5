@@ -2649,6 +2649,8 @@
       box.hidden = !n || !!(st && (!s || s.id !== st));
     });
   }
+  function isCat(b) { return b.getAttribute('aria-controls') === 'sbx-cat'; }
+  function reset(rows) { rows.forEach(function (x) { x.setAttribute('aria-expanded', isCat(x) ? 'true' : 'false'); }); }
   function initFold() {
     var sn = $('[data-sn]'); if (!sn) return;
     var rows = $$('[data-sbx]', sn), sc = $('.sn__body', sn), was = false;
@@ -2656,14 +2658,14 @@
     rows.forEach(function (b) {
       b.addEventListener('click', function () {
         var on = b.getAttribute('aria-expanded') !== 'true';
-        rows.forEach(function (x) { set(x, x === b && on); });
+        if (isCat(b)) set(b, on); else rows.forEach(function (x) { if (!isCat(x)) set(x, x === b && on); });
         if (on) setTimeout(function () {
           var r = b.parentNode.getBoundingClientRect(), s = sc.getBoundingClientRect();
           if (r.bottom > s.bottom - 8 || r.top < s.top) sc.scrollTo({ top: sc.scrollTop + Math.min(r.top - s.top - 10, Math.max(r.bottom - s.bottom + 16, r.top - s.top - 10 > 0 ? 0 : r.top - s.top - 10)), behavior: RM ? 'auto' : 'smooth' });
         }, RM ? 0 : 470);
       });
     });
-    new MutationObserver(function () { var on = sn.classList.contains('open'); if (on && !was) rows.forEach(function (x) { set(x, false); }); was = on; }).observe(sn, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function () { var on = sn.classList.contains('open'); if (on && !was) reset(rows); was = on; }).observe(sn, { attributes: true, attributeFilter: ['class'] });
   }
   function follow() {
     var s = cur();
@@ -2695,7 +2697,7 @@
   function all() { run('news', notices); run('follow', follow); }
   all(); run('fold', initFold); run('line', initLine);
   d.addEventListener('nf:store', all);
-  if (PHONE.addEventListener) PHONE.addEventListener('change', function () { $$('[data-sbx]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); });
+  if (PHONE.addEventListener) PHONE.addEventListener('change', function () { reset($$('[data-sbx]')); });
 })();
 ;
 (function () {

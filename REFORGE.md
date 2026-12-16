@@ -24,10 +24,12 @@ Three revisions. Every other page, the desktop quick bar and all page titles, de
 - An icon stands over every word again, as in V4, with the lime tile behind the active item and the deal count in a lime square. The contents and order are V5's: store, shop, map, deals, call. This replaces the plain-words look from R16 on phones. Wide screens keep it.
 
 **Shop panel and phone menu**
+- In the shop panel on phones the category boxes show as soon as it opens, and stay while deals or brands are opened below. They can be folded. This replaces "every heading starts collapsed" (R13) for that one heading; the others still start closed and open one at a time. The phone menu keeps all headings closed at first.
+- Every category name fits its box from 320 pixels up. Before, "Concentrates" was cut on many phones.
 - Shop by Category has a permanent outline on phones: navy in the panel, lime on the navy menu. The keyboard focus ring in the panel is now blue, so it cannot be mistaken for that outline.
 
 **Checks run on this round**
-- `tools/v5check.mjs`: 138 of 138, with new checks for the blog, the outline, and the phone bar at four widths for all six stores. `tools/v4check.mjs`: 77 of 77. `tools/functest.mjs`: 37 of 37. `tools/linkcheck.mjs`: no broken link inside the site. `tools/widthcheck.mjs`: 720 views. `tools/consolecheck.mjs`: 120 pages.
+- `tools/v5check.mjs`: 145 of 145, with new checks for the blog, the category boxes, the outline, and the phone bar at four widths for all six stores. `tools/v4check.mjs`: 77 of 77. `tools/functest.mjs`: 37 of 37. `tools/linkcheck.mjs`: no broken link inside the site. `tools/widthcheck.mjs`: 720 views. `tools/consolecheck.mjs`: 120 pages.
 - Not run: the site-reforge gate, Lighthouse, and a real iPhone or Safari.
 
 ## V5 (2026-12-16): the rest of the December 11 call
@@ -41,7 +43,7 @@ V5 started as an exact copy of V4 (SGEN-Sites/novafarms-preview-v4). It adds onl
 
 **Shop menu, shop panel and phone menu**
 - Our Brands and Top Brands take the place of Quick Picks (R7). Top Brands lists other brands per store and opens that brand on the store's live menu.
-- The panel and the phone menu follow one order: Shop by Category, Shop by Deals, Shop All, then the brands (R13). On phones every heading starts collapsed and one opens at a time. Shop by Deals lists each deal and goes straight to it on the live menu.
+- The panel and the phone menu follow one order: Shop by Category, Shop by Deals, Shop All, then the brands (R13). On phones every heading starts collapsed and one opens at a time (changed for Shop by Category on 2026-12-17, see above). Shop by Deals lists each deal and goes straight to it on the live menu.
 - Visit Us in the phone menu shows the chosen store's name instead of "You are here" (R22).
 - A store with no posted deals (New Britain) offers rewards sign-up and the menu in that spot, so it is never empty.
 - Meltdown is one word everywhere (R8).
