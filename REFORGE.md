@@ -4,10 +4,31 @@
 - Builds on: the existing build at https://sgen-sites.github.io/novafarms-com/ (repository SGEN-Sites/novafarms-com, untouched)
 - Structure reference: The Farmacy Westwood (page types, navigation depth, local pages, motion; none of its text, images or branding)
 - Preview: https://sgen-sites.github.io/novafarms-preview-v5/
-- Built: 2026-12-09 (V1), revised 2026-12-16 (V4), and again 2026-12-16 (V5). 120 pages and a 404 page, every one `noindex`.
+- Built: 2026-12-09 (V1), revised 2026-12-16 (V4), and again 2026-12-16 (V5), with a second V5 round on 2026-12-17. 120 pages and a 404 page, every one `noindex`.
 - Gate: site-reforge's `sr-gate` was not run. The preview was built directly on the existing build rather than through the sr-* stages, so the gate has no stage files to read. The checks under "Checks run" were run instead.
 
 Every publish is one commit in this repository. Nothing is force-pushed, so any version can be restored with `git revert`.
+
+## V5, second round (2026-12-17)
+
+Three revisions. Every other page, the desktop quick bar and all page titles, descriptions and addresses are as they were.
+
+**Blog** (/blog/ and its category pages)
+- The covers already carry their headlines, so no title is printed under them. The title stays in the page for screen readers and search engines. Three covers are plain photos, so their title is set on the picture.
+- The top of the page is a shelf of covers to swipe, drag or step through. "Surprise me" spins it and lands on a post. It moves on by itself every 5 seconds, with a pause button, and stays still for readers who turned motion off.
+- Below it is a wall of covers in mixed sizes. Pointing at a cover opens one line from that post. Every line is word for word from its own article (`content/v5/blog-hooks.json`).
+- Category buttons with counts, search and sort work in place. Posts ticked off in Learn say "Read". "Show more" adds 18 at a time.
+- The button for "Uncategorized" (one post) is gone from the row. Its page and address stay.
+
+**Phone quick bar**
+- An icon stands over every word again, as in V4, with the lime tile behind the active item and the deal count in a lime square. The contents and order are V5's: store, shop, map, deals, call. This replaces the plain-words look from R16 on phones. Wide screens keep it.
+
+**Shop panel and phone menu**
+- Shop by Category has a permanent outline on phones: navy in the panel, lime on the navy menu. The keyboard focus ring in the panel is now blue, so it cannot be mistaken for that outline.
+
+**Checks run on this round**
+- `tools/v5check.mjs`: 138 of 138, with new checks for the blog, the outline, and the phone bar at four widths for all six stores. `tools/v4check.mjs`: 77 of 77. `tools/functest.mjs`: 37 of 37. `tools/linkcheck.mjs`: no broken link inside the site. `tools/widthcheck.mjs`: 720 views. `tools/consolecheck.mjs`: 120 pages.
+- Not run: the site-reforge gate, Lighthouse, and a real iPhone or Safari.
 
 ## V5 (2026-12-16): the rest of the December 11 call
 
@@ -29,7 +50,7 @@ V5 started as an exact copy of V4 (SGEN-Sites/novafarms-preview-v4). It adds onl
 - A square picture on the left and the deal in live text on the right, one per line (R19). Desktop keeps V4's picture grid.
 
 **Quick bar**
-- Plain words, no boxes (R16). A thin lime line moves to whatever was tapped, Map included (R21). The order is store, shop, map, deals, call (R20).
+- Plain words, no boxes (R16; phones changed again on 2026-12-17, see above). A thin lime line moves to whatever was tapped, Map included (R21). The order is store, shop, map, deals, call (R20).
 - On phones the header slims down while the bar is showing (R15). It can also hide completely: that is a choice for Nova.
 
 **Timely news** (R11)
